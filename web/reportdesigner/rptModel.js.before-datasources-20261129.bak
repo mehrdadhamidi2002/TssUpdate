@@ -1,0 +1,285 @@
+/* Report Designer - model (schemaVersion 1)
+   Spec: memory-bank\ReportDesigner-FileFormat.md
+   Pure data functions, no DOM, no host calls. Units are millimetres; x goes
+   to the right and y down from the top-left corner of a band, whatever the
+   text direction is. The host (uReportFile.pas) validates again on every save. */
+(function (root) {
+  'use strict';
+
+  var BAND_TYPES = ['reportHeader', 'pageHeader', 'detail', 'pageFooter', 'reportFooter'];
+  var ELEM_TYPES = ['label', 'field', 'line', 'rect', 'pageNumber', 'printDate', 'currentUser'];
+  var PAGE_SIZES = { A4: [210, 297], A3: [297, 420], A5: [148, 210], Letter: [215.9, 279.4] };
+  var BAND_HEIGHT = { reportHeader: 25, pageHeader: 10, detail: 8, pageFooter: 10, reportFooter: 15 };
+  var LIM = { maxBands: 20, maxPerBand: 500, maxTotal: 3000 };
+  var seq = 0;
+
+  function round2(n) { return Math.round(n * 100) / 100; }
+  function clamp(n, lo, hi) {
+    n = Number(n);
+    if (!isFinite(n)) { n = lo; }
+    return n < lo ? lo : (n > hi ? hi : n);
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function uid(prefix) {
+    seq += 1;
+    return prefix + Date.now().toString(36) + seq.toString(36) +
+      Math.floor(Math.random() * 46656).toString(36);
+  }
+  function guid() {
+    var c = root.crypto, h = '0123456789abcdef', s = '', i;
+    if (c && typeof c.randomUUID === 'function') { return c.randomUUID(); }
+    for (i = 0; i < 36; i += 1) {
+      if (i === 8 || i === 13 || i === 18 || i === 23) { s += '-'; }
+      else if (i === 14) { s += '4'; }
+      else { s += h.charAt(Math.floor(Math.random() * 16)); }
+    }
+    return s;
+  }
+
+  /* ---------------------------------------------------------------- history */
+  function History(max) { this.max = max || 100; this.stack = []; this.pos = -1; }
+  History.prototype.reset = function (snap) { this.stack = [snap]; this.pos = 0; };
+  History.prototype.push = function (snap) {
+    if (this.pos >= 0 && this.stack[this.pos] === snap) { return false; }
+    this.stack = this.stack.slice(0, this.pos + 1);
+    this.stack.push(snap);
+    if (this.stack.length > this.max) { this.stack.shift(); }
+    this.pos = this.stack.length - 1;
+    return true;
+  };
+  History.prototype.canUndo = function () { return this.pos > 0; };
+  History.prototype.canRedo = function () { return this.pos >= 0 && this.pos < this.stack.length - 1; };
+  History.prototype.undo = function () { return this.canUndo() ? this.stack[--this.pos] : null; };
+  History.prototype.redo = function () { return this.canRedo() ? this.stack[++this.pos] : null; };
+
+  /* ---------------------------------------------------------------- creation */
+  function newElement(type, x, y) {
+    var e = {
+      id: uid('e'), type: type, xMm: round2(x || 0), yMm: round2(y || 0),
+      wMm: 30, hMm: 6, text: '', binding: '', direction: 'rtl',
+      style: { fontSize: 10, align: 'start' }
+    };
+    if (type === 'label') { e.wMm = 40; e.text = ''; }
+    else if (type === 'field') { e.wMm = 40; e.binding = '{Fields.Field1}'; }
+    else if (type === 'line') { e.wMm = 60; e.hMm = 0; e.style = { borderMm: 0.3, borderColor: '#000000' }; }
+    else if (type === 'rect') { e.wMm = 40; e.hMm = 12; e.style = { borderMm: 0.3, borderColor: '#000000', fill: '' }; }
+    else if (type === 'pageNumber') { e.wMm = 30; e.style.align = 'center'; }
+    else if (type === 'printDate') { e.wMm = 35; }
+    else if (type === 'currentUser') { e.wMm = 35; }
+    return e;
+  }
+  function newBand(type, heightMm) {
+    return { id: uid('b'), type: type, heightMm: heightMm || BAND_HEIGHT[type] || 10, elements: [] };
+  }
+  function newPage() {
+    return {
+      size: 'A4', orientation: 'portrait', widthMm: 210, heightMm: 297,
+      margins: { top: 10, right: 10, bottom: 10, left: 10 }, direction: 'rtl'
+    };
+  }
+  /* strings = {title, colA, colB, fieldA, fieldB} (UI language text) */
+  function newReport(name, strings) {
+    var s = strings || {};
+    var r = {
+      header: { id: guid(), name: name || 'Report', category: '', description: '',
+        kind: 'table', icon: '', schemaVersion: 1 },
+      dataSources: [], conditions: [],
+      layout: { mode: 'band', page: newPage(), bands: [] },
+      charts: []
+    };
+    var b, e;
+    b = newBand('reportHeader'); e = newElement('label', 10, 6);
+    e.wMm = 120; e.hMm = 10; e.text = s.title || name || ''; e.style.fontSize = 16; e.style.bold = true;
+    b.elements.push(e); r.layout.bands.push(b);
+    b = newBand('pageHeader');
+    e = newElement('label', 0, 2); e.wMm = 60; e.text = s.colA || ''; e.style.bold = true; b.elements.push(e);
+    e = newElement('label', 65, 2); e.wMm = 60; e.text = s.colB || ''; e.style.bold = true; b.elements.push(e);
+    r.layout.bands.push(b);
+    b = newBand('detail');
+    e = newElement('field', 0, 1); e.wMm = 60; e.binding = '{Fields.Field1}'; b.elements.push(e);
+    e = newElement('field', 65, 1); e.wMm = 60; e.binding = '{Fields.Field2}'; b.elements.push(e);
+    r.layout.bands.push(b);
+    b = newBand('pageFooter');
+    e = newElement('pageNumber', 0, 2); b.elements.push(e);
+    e = newElement('printDate', 155, 2); e.style.align = 'end'; b.elements.push(e);
+    r.layout.bands.push(b);
+    return r;
+  }
+
+  /* ------------------------------------------------------------------ page */
+  function applyPageSize(page) {
+    var d = PAGE_SIZES[page.size], w, h;
+    if (d) {
+      w = d[0]; h = d[1];
+      if (page.orientation === 'landscape') { var t = w; w = h; h = t; }
+      page.widthMm = w; page.heightMm = h;
+    }
+    return page;
+  }
+  function contentWidth(report) {
+    var p = report.layout.page;
+    return round2(p.widthMm - p.margins.left - p.margins.right);
+  }
+  function printableHeight(report) {
+    var p = report.layout.page;
+    return round2(p.heightMm - p.margins.top - p.margins.bottom);
+  }
+  function usedHeight(report) {
+    var sum = 0;
+    report.layout.bands.forEach(function (b) { sum += b.heightMm; });
+    return round2(sum);
+  }
+  function bandTops(report) {
+    var tops = [], y = 0;
+    report.layout.bands.forEach(function (b) { tops.push(y); y += b.heightMm; });
+    return tops;
+  }
+  /* index of the band that contains y (mm from the top of the first band), or -1 */
+  function bandIndexAtY(report, y) {
+    var tops = bandTops(report), i, bands = report.layout.bands;
+    for (i = 0; i < bands.length; i += 1) {
+      if (y >= tops[i] && y < tops[i] + bands[i].heightMm) { return i; }
+    }
+    return -1;
+  }
+
+  /* ------------------------------------------------------------- lookup/edit */
+  function locate(report, id) {
+    var bands = report.layout.bands, i, j;
+    for (i = 0; i < bands.length; i += 1) {
+      for (j = 0; j < bands[i].elements.length; j += 1) {
+        if (bands[i].elements[j].id === id) {
+          return { band: bands[i], bandIndex: i, el: bands[i].elements[j], index: j };
+        }
+      }
+    }
+    return null;
+  }
+  function locateBand(report, id) {
+    var bands = report.layout.bands, i;
+    for (i = 0; i < bands.length; i += 1) {
+      if (bands[i].id === id) { return { band: bands[i], index: i }; }
+    }
+    return null;
+  }
+  function countElements(report) {
+    var n = 0;
+    report.layout.bands.forEach(function (b) { n += b.elements.length; });
+    return n;
+  }
+  function hasBandType(report, type) {
+    return report.layout.bands.some(function (b) { return b.type === type; });
+  }
+  function missingBandTypes(report) {
+    return BAND_TYPES.filter(function (t) { return !hasBandType(report, t); });
+  }
+  /* inserts in page order; at most one band per type */
+  function addBand(report, type) {
+    var order = BAND_TYPES.indexOf(type), bands = report.layout.bands, i, b;
+    if (order < 0 || hasBandType(report, type) || bands.length >= LIM.maxBands) { return null; }
+    b = newBand(type);
+    for (i = 0; i < bands.length; i += 1) {
+      if (BAND_TYPES.indexOf(bands[i].type) > order) { bands.splice(i, 0, b); return b; }
+    }
+    bands.push(b);
+    return b;
+  }
+  function removeBand(report, id) {
+    var f = locateBand(report, id);
+    if (!f) { return false; }
+    report.layout.bands.splice(f.index, 1);
+    return true;
+  }
+  function addElement(report, bandId, el) {
+    var f = locateBand(report, bandId);
+    if (!f || f.band.elements.length >= LIM.maxPerBand || countElements(report) >= LIM.maxTotal) { return false; }
+    f.band.elements.push(el);
+    return true;
+  }
+  function removeElement(report, id) {
+    var f = locate(report, id);
+    if (!f) { return false; }
+    f.band.elements.splice(f.index, 1);
+    return true;
+  }
+  function moveElementToBand(report, elId, bandId, newY) {
+    var f = locate(report, elId), t = locateBand(report, bandId);
+    if (!f || !t) { return false; }
+    if (f.band.id === bandId) { f.el.yMm = round2(newY); return true; }
+    if (t.band.elements.length >= LIM.maxPerBand) { return false; }
+    f.band.elements.splice(f.index, 1);
+    f.el.yMm = round2(newY);
+    t.band.elements.push(f.el);
+    return true;
+  }
+  function duplicateElement(report, id) {
+    var f = locate(report, id), c;
+    if (!f || f.band.elements.length >= LIM.maxPerBand || countElements(report) >= LIM.maxTotal) { return null; }
+    c = clone(f.el);
+    c.id = uid('e');
+    c.xMm = round2(c.xMm + 2);
+    c.yMm = round2(c.yMm + 2);
+    f.band.elements.push(c);
+    return c;
+  }
+
+  /* ------------------------------------------------------------------ tidy */
+  function tidyStyle(s) {
+    if (s.fontSize !== undefined) { s.fontSize = round2(clamp(s.fontSize, 4, 200)); }
+    if (s.borderMm !== undefined) { s.borderMm = round2(clamp(s.borderMm, 0, 5)); }
+  }
+  function tidyElement(e) {
+    e.xMm = round2(clamp(e.xMm, -1000, 5000));
+    e.yMm = round2(clamp(e.yMm, -1000, 5000));
+    e.wMm = round2(clamp(e.wMm, 0, 5000));
+    e.hMm = round2(clamp(e.hMm, 0, 5000));
+    if (!e.style) { e.style = {}; }
+    tidyStyle(e.style);
+    return e;
+  }
+  function tidy(report) {
+    var p = report.layout.page;
+    p.widthMm = round2(clamp(p.widthMm, 50, 1500));
+    p.heightMm = round2(clamp(p.heightMm, 50, 2000));
+    ['top', 'right', 'bottom', 'left'].forEach(function (k) { p.margins[k] = round2(clamp(p.margins[k], 0, 100)); });
+    report.layout.bands.forEach(function (b) {
+      b.heightMm = round2(clamp(b.heightMm, 1, 2000));
+      b.elements.forEach(tidyElement);
+    });
+    return report;
+  }
+
+  /* Client-side check; returns [{code, a?}]. The host is the real validator. */
+  function validate(report) {
+    var errs = [], ids = {}, total = 0, last = -1, h = report.header;
+    if (!h || !String(h.name || '').trim()) { errs.push({ code: 'nameEmpty' }); }
+    report.layout.bands.forEach(function (b) {
+      var t = BAND_TYPES.indexOf(b.type);
+      if (t <= last) { errs.push({ code: 'bandOrder' }); }
+      last = t;
+      if (ids[b.id]) { errs.push({ code: 'dupId', a: b.id }); }
+      ids[b.id] = true;
+      b.elements.forEach(function (e) {
+        total += 1;
+        if (ids[e.id]) { errs.push({ code: 'dupId', a: e.id }); }
+        ids[e.id] = true;
+        if (ELEM_TYPES.indexOf(e.type) < 0) { errs.push({ code: 'elemType', a: e.type }); }
+      });
+    });
+    if (total > LIM.maxTotal) { errs.push({ code: 'tooMany' }); }
+    return errs;
+  }
+
+  root.RptModel = {
+    BAND_TYPES: BAND_TYPES, ELEM_TYPES: ELEM_TYPES, PAGE_SIZES: PAGE_SIZES, LIM: LIM,
+    History: History, round2: round2, clamp: clamp, clone: clone, uid: uid, guid: guid,
+    newElement: newElement, newBand: newBand, newPage: newPage, newReport: newReport,
+    applyPageSize: applyPageSize, contentWidth: contentWidth, printableHeight: printableHeight,
+    usedHeight: usedHeight, bandTops: bandTops, bandIndexAtY: bandIndexAtY,
+    locate: locate, locateBand: locateBand, countElements: countElements,
+    hasBandType: hasBandType, missingBandTypes: missingBandTypes,
+    addBand: addBand, removeBand: removeBand, addElement: addElement,
+    removeElement: removeElement, moveElementToBand: moveElementToBand,
+    duplicateElement: duplicateElement, tidy: tidy, tidyElement: tidyElement, validate: validate
+  };
+}(typeof window !== 'undefined' ? window : globalThis));

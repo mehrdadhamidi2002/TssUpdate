@@ -1,0 +1,175 @@
+/* Report Designer - test run and preview (Phase 3). Tab "run".
+   The page asks the user for the conditions of the open report and calls the host
+   action runPreview (uReportRun.pas): ONE read-only SELECT on the first data source,
+   values as ADO parameters, row limit, no stored procedures. Result cells, names and
+   messages are put into the page with textContent only. */
+(function (root) {
+  'use strict';
+
+  var M = root.RptModel, C = M.COND, U = root.RdUi, STR = U.STR, el = U.el, D = root.RdD, S = D.S;
+  var B = root.RdBridge, TC = STR.c;
+
+  var T = STR.r = {
+    title: 'اجرای آزمایشی', report: 'گزارش', run: 'اجرا', maxRows: 'حداکثر ردیف',
+    noSource: 'ابتدا در تب «طراحی» یک منبع داده اضافه کنید.',
+    procedure: 'اجرای آزمایشی رویه‌های ذخیره‌شده فعال نیست. برای دیدن داده از جدول، نما یا تابع جدولی استفاده کنید.',
+    noConds: 'این گزارش شرطی ندارد؛ همه ردیف‌ها (تا سقف) خوانده می‌شود.',
+    condTitle: 'شرایط', running: 'در حال اجرا…', rows: 'ردیف', ms: 'میلی‌ثانیه',
+    truncated: 'نتیجه کوتاه شد؛ شرایط را دقیق‌تر کنید یا سقف ردیف را بالا ببرید.',
+    empty: 'ردیفی یافت نشد.', value: 'مقدار', value2: 'تا', listHint: 'با ویرگول جدا کنید',
+    dateHint: '۱۴۰۵/۰۹/۰۷', required: 'الزامی', readOnly: 'فقط خواندن؛ هیچ داده‌ای تغییر نمی‌کند.'
+  };
+
+  var vals = {};          /* condition id -> {op, v1, v2} */
+  var busy = false;
+
+  function $(id) { return document.getElementById(id); }
+  function msg(t, bad) { var m = $('rnMsg'); if (m) { m.textContent = t || ''; m.className = bad ? 'bad' : ''; } }
+
+  /* keep the typed values of conditions that still exist; new ones start with the defaults */
+  function reconcile() {
+    var next = {};
+    C.list(S.report).forEach(function (c) {
+      var old = vals[c.id];
+      next[c.id] = old && c.operators.indexOf(old.op) >= 0 ? old
+        : { op: c.operators[0], v1: c.defaultValue || '', v2: c.defaultValue2 || '' };
+    });
+    vals = next;
+  }
+
+  function valueInput(c, v, key) {
+    var i;
+    if (c.dataType === 'bool') {
+      i = el('select');
+      [['', TC.any], ['1', TC.yes], ['0', TC.no]].forEach(function (o) {
+        var x = el('option', '', o[1]); x.value = o[0]; i.appendChild(x);
+      });
+      i.value = v[key];
+      i.onchange = function () { v[key] = i.value; };
+      return i;
+    }
+    i = el('input');
+    i.type = 'text'; i.dir = 'ltr'; i.maxLength = C.LIM.maxValue; i.value = v[key];
+    if (c.dataType === 'jalaliDate') { i.placeholder = T.dateHint; }
+    if (v.op === 'in' && key === 'v1') { i.placeholder = T.listHint; }
+    i.oninput = function () { v[key] = i.value; };
+    i.onkeydown = function (e) { if (e.key === 'Enter') { run(); } };
+    return i;
+  }
+
+  function condRow(c) {
+    var v = vals[c.id], r = el('div', 'rn-cond'), lab = el('label', '', (c.caption || c.name) + (c.required ? ' *' : '')),
+      body = el('div', 'rn-in'), opSel, second, mark;
+    if (c.operators.length > 1) {
+      opSel = el('select');
+      c.operators.forEach(function (o) { var x = el('option', '', TC.opsText[o]); x.value = o; opSel.appendChild(x); });
+      opSel.value = v.op;
+      opSel.onchange = function () { v.op = opSel.value; renderForm(); };
+      body.appendChild(opSel);
+    } else if (c.source === 'column') {
+      body.appendChild(el('span', 'rn-op', TC.opsText[c.operators[0]]));
+    }
+    if (v.op !== 'isNull') {
+      body.appendChild(valueInput(c, v, 'v1'));
+      if (v.op === 'between') {
+        body.appendChild(el('span', 'rn-op', T.value2));
+        body.appendChild(valueInput(c, v, 'v2'));
+      }
+    }
+    r.appendChild(lab); r.appendChild(body);
+    return r;
+  }
+
+  function renderForm() {
+    var box = $('rnForm'), shown = 0, first = S.report.dataSources[0];
+    if (!box) { return; }
+    box.textContent = '';
+    if (!first) { box.appendChild(el('p', 'hint', T.noSource)); return; }
+    if (first.kind === 'procedure') { box.appendChild(el('p', 'bad', T.procedure)); }
+    C.list(S.report).forEach(function (c) {
+      if (c.visible === false) { return; }
+      shown += 1;
+      box.appendChild(condRow(c));
+    });
+    if (!shown) { box.appendChild(el('p', 'hint', T.noConds)); }
+  }
+
+  function collect() {
+    var out = [];
+    C.list(S.report).forEach(function (c) {
+      var v = vals[c.id];
+      if (c.visible === false || !v) { return; }
+      out.push({ id: c.id, op: v.op, v1: String(v.v1 || ''), v2: String(v.v2 || '') });
+    });
+    return out;
+  }
+
+  function showResult(r) {
+    var box = $('rnResult'), wrap = el('div', 'scroll rn-grid'), tb = el('table'), hd = el('tr'), s;
+    box.textContent = '';
+    if (!r.rows.length) { box.appendChild(el('p', 'hint', T.empty)); }
+    else {
+      hd.appendChild(el('th', 'ltr', '#'));
+      r.columns.forEach(function (c) { hd.appendChild(el('th', 'ltr', c.name)); });
+      tb.appendChild(hd);
+      r.rows.forEach(function (row, i) {
+        var tr = el('tr'), td;
+        tr.appendChild(el('td', 'mute ltr', String(i + 1)));
+        row.forEach(function (cell) {
+          td = el('td', cell === null ? 'mute' : '', cell === null ? '\u2205' : cell);
+          td.dir = 'auto';
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      wrap.appendChild(tb); box.appendChild(wrap);
+    }
+    s = r.rows.length + ' ' + T.rows + '  \u00B7  ' + r.ms + ' ' + T.ms + (r.truncated ? '  \u00B7  ' + T.truncated : '');
+    msg(s, false);
+  }
+
+  function run() {
+    var n, payload, first = S.report && S.report.dataSources[0];
+    if (busy || !S.report) { return; }
+    if (!B || !B.has) { msg(STR.m.offline, true); return; }
+    if (!first) { msg(T.noSource, true); return; }
+    if (first.kind === 'procedure') { msg(T.procedure, true); return; }
+    n = parseInt($('rnMax').value, 10);
+    if (isNaN(n) || n < 1) { n = 100; }
+    if (n > 500) { n = 500; }
+    $('rnMax').value = String(n);
+    M.tidy(S.report);
+    payload = { report: S.report, values: collect(), maxRows: n };
+    busy = true; $('rnRun').disabled = true; msg(T.running);
+    B.host('runPreview', payload, 90000).then(function (r) { showResult(r); })
+      .catch(function (e) { $('rnResult').textContent = ''; msg(e.message, true); })
+      .then(function () { busy = false; $('rnRun').disabled = false; });
+  }
+
+  function build() {
+    var box = $('runBox'), bar, mx;
+    if (!box || box.firstChild) { return; }
+    box.appendChild(el('p', 'hint', T.readOnly));
+    box.appendChild(el('h3', 'rn-h', T.condTitle));
+    box.appendChild(el('div', 'rn-form')).id = 'rnForm';
+    bar = el('div', 'row');
+    bar.appendChild(el('label', 'dz-lbl', T.maxRows));
+    mx = el('input', 'num'); mx.type = 'number'; mx.min = 1; mx.max = 500; mx.value = '100'; mx.id = 'rnMax';
+    bar.appendChild(mx);
+    bar.appendChild(el('button', 'act', T.run)).id = 'rnRun';
+    bar.lastChild.type = 'button'; bar.lastChild.onclick = run;
+    bar.appendChild(el('span', '', '')).id = 'rnMsg';
+    box.appendChild(bar);
+    box.appendChild(el('div', 'rn-result')).id = 'rnResult';
+  }
+
+  /* called by index.html when the tab is opened */
+  function show() {
+    if (!S.report) { return; }
+    build();
+    reconcile();
+    renderForm();
+  }
+
+  root.RdRun = { show: show, run: run };
+}(window));

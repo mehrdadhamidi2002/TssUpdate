@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ساعات کار و استراحت</title>
+<style>
+@font-face{font-family:Vazirmatn;src:url('./Vazirmatn.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#141a22;--mute:#667085;--line:#e3e7ee;--acc:#2563eb;--accbg:#e8f0ff;--hol:#fdeaea;--holink:#b42318;--fri:#fafbfc;--amber:#fff3d6;--hatch:#eef0f3;--shadow:0 10px 40px rgba(16,24,40,.18);--r:12px}
+[data-theme=dark]{--bg:#0d1117;--panel:#161b22;--ink:#e6ebf2;--mute:#96a0b0;--line:#2a313c;--acc:#6ea0ff;--accbg:#172540;--hol:#3b1d1f;--holink:#ff8f86;--fri:#12171e;--amber:#3a2f12;--hatch:#1f252e;--shadow:0 10px 40px rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.6 Vazirmatn,Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:268px 1fr;height:100vh}
+aside{background:var(--panel);border-inline-end:1px solid var(--line);padding:18px 16px;overflow:auto}
+aside h1{font-size:16px;margin:0 0 2px}
+aside .sub{color:var(--mute);font-size:12px;margin-bottom:16px}
+aside h3{font-size:12px;color:var(--mute);margin:18px 0 8px;font-weight:600}
+.grp{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer}
+.grp:hover{background:var(--bg)}
+.grp input{accent-color:var(--g);width:16px;height:16px}
+.grp .nm{flex:1;min-width:0}
+.grp .nm b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .nm small{color:var(--mute);font-size:11px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--g);flex:none}
+.leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:6px 4px}
+.leg i{width:22px;height:14px;border-radius:4px;border:1px solid var(--line);flex:none}
+.leg .l0{background:var(--panel)}.leg .l1{background:var(--amber)}.leg .l2{background:var(--hol)}
+.leg .l3{background:repeating-linear-gradient(45deg,var(--hatch) 0 4px,transparent 4px 8px)}
+.keys{font-size:12px;color:var(--mute);line-height:2}
+kbd{background:var(--bg);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:11px monospace}
+main{display:flex;flex-direction:column;min-width:0;position:relative}
+.top{display:flex;align-items:center;gap:8px;padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top h2{margin:0 6px;font-size:20px;min-width:150px}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 14px;cursor:pointer;transition:.12s}
+.btn:hover{background:var(--bg)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.dng{color:var(--holink)}
+.btn.ic{padding:7px 11px}
+.cal{flex:1;overflow:auto;padding:18px 22px 90px}
+.dows,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dows div{padding:6px 10px;color:var(--mute);font-size:12px;font-weight:600}
+.dows .fri{color:var(--holink)}
+.grid{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.day{background:var(--panel);min-height:118px;padding:7px;cursor:pointer;user-select:none;position:relative;display:flex;flex-direction:column;gap:4px}
+.day.pad{background:var(--bg);cursor:default}
+.day.fri{background:var(--fri)}
+.day.hol{background:var(--hol)}
+.day.otherMonth{background:var(--bg);color:var(--mute);opacity:.72}
+.day.otherMonth .chip{opacity:.9}
+.day:not(.pad):hover{outline:2px solid var(--accbg);outline-offset:-2px;z-index:1}
+.day.sel{outline:2px solid var(--acc);outline-offset:-2px;background:var(--accbg);z-index:2}
+.dn{display:flex;align-items:center;gap:6px;font-weight:600}
+.dn span.n{min-width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.day.today .n{background:var(--acc);color:#fff}
+.dn small{color:var(--holink);font-weight:400;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:flex;align-items:center;gap:6px;border-radius:7px;padding:1px 7px;font-size:12px;border-inline-start:4px solid var(--g);background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+.chip.st1{background:var(--amber)}.chip.st2{background:var(--hol)}
+.chip.st3{background:repeating-linear-gradient(45deg,var(--hatch) 0 4px,transparent 4px 8px);color:var(--mute)}
+.chip i{display:none}
+.chip sup{font-size:9px;color:var(--acc);margin-inline-start:2px}
+.more{font-size:11px;color:var(--mute);padding:0 4px}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:420px;max-width:100%;background:var(--panel);border-inline-end:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(-105%);transition:transform .22s;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{display:flex;align-items:flex-start;gap:8px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh .t{font-size:17px;font-weight:700}.dh .s{color:var(--mute);font-size:12px}
+.gtabs{display:flex;gap:6px;padding:10px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.gt{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;background:var(--panel);font-size:12.5px}
+.gt.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,transparent);font-weight:600}
+.gt.no{opacity:.55}
+#edBody{padding:14px 18px 24px;overflow:auto;flex:1}
+.lb{display:block;margin:14px 0 6px;font-weight:600;font-size:13px}
+.hint{font-weight:400;color:var(--mute);font-size:11px;margin-inline-start:6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:7px 2px;cursor:pointer;font-size:12.5px;border-inline-start:1px solid var(--line)}
+.seg button:first-child{border-inline-start:0}
+.seg button.on{background:var(--acc);color:#fff}
+.seg.lock button{opacity:.5;cursor:not-allowed}
+.tl{position:relative;height:74px;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:none;overflow:hidden;cursor:crosshair}
+.tick{position:absolute;top:0;bottom:0;border-inline-start:1px dashed var(--line);font-size:10px;color:var(--mute);padding:2px 3px}
+.blk{position:absolute;top:14px;bottom:14px;background:color-mix(in srgb,var(--g) 30%,transparent);border:2px solid var(--g);border-radius:9px;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;overflow:hidden}
+.blk:active{cursor:grabbing}
+.blk.rx{top:24px;bottom:24px;background:#f59e0b;border-color:#b45309;color:#fff;z-index:3;border-radius:6px}
+.hd{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:4}
+.hd::after{content:"";position:absolute;top:30%;bottom:30%;left:3px;width:3px;border-radius:3px;background:var(--g)}
+.hd.s{right:0}.hd.e{left:0}
+.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row2 label,.fl label{font-size:12px;color:var(--mute);display:block}
+input[type=time],input[type=text],select{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 8px;direction:ltr;text-align:center}
+select{direction:rtl;text-align:start}
+output{display:block;padding:6px 8px;border:1px dashed var(--line);border-radius:9px;text-align:center;direction:rtl}
+.rxrow{display:grid;grid-template-columns:12px 72px 1fr 1fr 34px;gap:8px;align-items:center;margin-bottom:6px}
+.rxd{background:#f59e0b}
+.sum{margin-top:14px;padding:10px 12px;background:var(--accbg);border-radius:10px;font-weight:600}
+.warn{margin-top:8px;padding:8px 12px;background:var(--amber);border-radius:10px;color:#92400e;font-size:12.5px}
+.banner{padding:8px 12px;background:var(--hol);color:var(--holink);border-radius:10px;font-size:12.5px;margin-bottom:6px}
+.actions{display:flex;gap:8px;margin-top:16px}.actions .pri{flex:1}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;line-height:2.4}
+.bulk{position:absolute;bottom:22px;left:50%;transform:translateX(-50%) translateY(140%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);transition:.2s;z-index:15}
+.bulk.on{transform:translateX(-50%)}
+.bulk .btn{background:transparent;color:inherit;border-color:rgba(128,128,128,.4)}
+.bulk .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;z-index:99}
+.toast button{background:none;border:0;color:#7db1ff;font-weight:700;cursor:pointer}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:92vh;overflow:auto;background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+dialog.wide{width:min(980px,96vw)}
+dialog::backdrop{background:rgba(10,14,22,.5)}
+.dg{padding:20px 22px}.dg h3{margin:0 0 14px}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fl.three{grid-template-columns:1fr 1fr 1fr}
+table.wk{width:100%;border-collapse:collapse;margin:6px 0 10px}
+table.wk td{padding:3px 4px}
+.pv{padding:10px 12px;border-radius:10px;background:var(--accbg);font-size:13px;margin:10px 0}
+.pv.bad{background:var(--hol);color:var(--holink)}
+.dfoot{display:flex;gap:8px;justify-content:flex-end}
+.pt{display:none}
+.toggle{display:inline-flex;align-items:center;gap:7px;color:var(--mute);font-size:12px;white-space:nowrap;cursor:pointer}
+.toggle input{accent-color:var(--acc)}
+#rangePane{display:none}
+body.range-mode #calendarPane{display:none}
+body.range-mode #rangePane{display:block}
+body.range-mode #next,body.range-mode #prev,body.range-mode #title,body.range-mode #today,
+body.range-mode #bPattern,body.range-mode #bCopy,body.range-mode #bPrint{display:none}
+.rangeTools{display:flex;align-items:end;gap:8px;flex-wrap:wrap;padding:4px 0 14px}
+.rangeTools label{display:block;font-size:12px;color:var(--mute)}
+.rangeTools input{width:142px}
+.rangeInfo{font-size:12px;color:var(--mute);margin:0 0 8px}
+.rangeWrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.rangeTable{width:100%;border-collapse:collapse;min-width:860px;font-size:12px}
+.rangeTable th,.rangeTable td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.rangeTable th{position:sticky;top:0;background:var(--bg);font-weight:700;white-space:nowrap}
+.rangeTable tbody tr:last-child td{border-bottom:0}
+.rangeTable .dateCell{white-space:nowrap;font-weight:600}
+.rangeTable .dayMeta{color:var(--mute);font-size:11px}
+.rangeTable .dayMeta .holiday{color:var(--holink)}
+.cellStatus{font-weight:700}
+.cellHours{direction:ltr;text-align:right;white-space:nowrap}
+.cellMeta{display:block;color:var(--mute);font-size:10px}
+.emptyCell{color:var(--mute)}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ aside,.top .btn,.top .toggle,.drawer,.bulk,.toast,.rangeTools{display:none!important}
+ html,body{margin:0;height:auto;overflow:visible}
+ body{overflow:visible;background:#fff;color:#000;padding:10mm}.app{display:block;height:auto}
+ main{display:block;height:auto;position:static}.cal{overflow:visible;padding:0;height:auto}.grid{overflow:visible}
+ .day{min-height:90px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pt{display:block;font-size:12px}
+ body.range-mode #calendarPane{display:none!important}
+ body.range-mode #rangePane{display:block!important}
+ body.range-mode .rangeWrap{overflow:visible;border:0}
+ body.range-mode .rangeTable{min-width:0;font-size:8pt}
+ body.range-mode .rangeTable thead{display:table-header-group}
+ body.range-mode .rangeTable tr{break-inside:avoid}
+ body.range-mode .rangeTable th{position:static;background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{display:none}}
+.ro #bPattern,.ro #bkPattern,.ro #bCopy,.ro #bkCopy,.ro #bkDel,.ro #edSave,.ro #edDel,.ro #edAdd{display:none!important}
+#busy{position:fixed;inset:0;z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--bg) 72%,transparent);cursor:wait;color:var(--ink);font-weight:600}
+#busy.on{display:flex}
+#busy svg{width:56px;height:56px;color:var(--acc);animation:hourglass 1.6s ease-in-out infinite}
+@keyframes hourglass{0%,25%{transform:rotate(0)}75%,100%{transform:rotate(180deg)}}
+@media print{#busy{display:none!important}}
+.wk tr.rxr td{padding:0 0 8px;border-bottom:1px solid var(--line)}
+.rxp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rxp .rxl{font-size:11px;color:var(--mute);min-width:62px}
+.rxp input[type=time]{width:92px}.rxp input.duration{width:64px}
+.ctxm{position:fixed;z-index:200;min-width:190px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ctxm[hidden]{display:none}
+.ctxm button{display:block;width:100%;text-align:right;padding:8px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}
+.ctxm button:hover{background:var(--accbg)}
+.rangeTable tr.rptOff td{background:rgba(255,182,108,.28)}
+@media print{.ctxm{display:none!important}}
+.wkCompact{width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:11.5px}
+.wkCompact td{padding:2px 3px;text-align:center;vertical-align:middle}
+.wkCompact tr.pwkHead td{color:var(--mute);font-size:10.5px;padding-bottom:3px}
+.wkCompact td.pwkDay{text-align:start;white-space:nowrap;padding-inline-end:6px}
+.wkCompact td.pwkDay label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+.wkCompact input[type=time]{width:68px;padding:3px 2px;font-size:11px}
+.wkCompact input.duration{width:46px;padding:3px 2px;font-size:11px}
+dialog.wide .dg{padding:16px 18px}
+.dfield{position:relative}
+.dfield input{padding-inline-end:28px}
+.dfield .dpkBtn{position:absolute;top:50%;inset-inline-end:2px;transform:translateY(-50%);border:0;background:none;padding:2px 6px;font-size:13px;line-height:1;cursor:pointer;border-radius:6px}
+.dfield .dpkBtn:hover{background:var(--bg)}
+.dpk{position:fixed;z-index:300;width:250px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;font-size:12.5px}
+.dpk[hidden]{display:none}
+.dpkHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dpkHead button{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 10px;border-radius:8px;color:inherit}
+.dpkHead button:hover{background:var(--bg)}
+.dpkTitle{font-weight:700}
+.dpkDows{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--mute);font-size:11px;margin-bottom:2px}
+.dpkDows span.fri{color:var(--holink)}
+.dpkGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dpkGrid span{display:flex;align-items:center;justify-content:center;height:28px;border-radius:8px;cursor:pointer}
+.dpkGrid span.dpkPad{cursor:default}
+.dpkGrid span:not(.dpkPad):hover{background:var(--accbg)}
+.dpkGrid span.fri{color:var(--holink)}
+.dpkGrid span.hol{background:var(--hol);color:var(--holink)}
+.dpkGrid span.today{outline:1px solid var(--acc);outline-offset:-1px}
+.dpkGrid span.sel{background:var(--acc);color:#fff}
+.dpkFoot{display:flex;justify-content:center;margin-top:6px}
+.dpkFoot button{font-size:11.5px;padding:4px 10px}
+@media print{.dpk{display:none!important}}
+</style>
+</head>
+<body>
+<div id="busy" class="on" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/><path d="M9.5 19.5h5L12 16.5z" fill="currentColor" stroke="none"/></svg><div>در حال بارگذاری اطلاعات…</div></div>
+<div class="app">
+ <aside>
+  <h1>ساعات کار و استراحت</h1>
+  <div class="sub">تقویم گروه‌های کاری</div>
+  <h3>گروه‌های کاری</h3>
+  <div id="groups"></div>
+  <h3>راهنمای رنگ</h3>
+  <div class="leg"><i class="l0"></i>روز موظف</div>
+  <div class="leg"><i class="l1"></i>جمعه‌کاری</div>
+  <div class="leg"><i class="l2"></i>تعطیل‌کاری / تعطیل رسمی</div>
+  <div class="leg"><i class="l3"></i>استراحت</div>
+  <h3>میانبرها</h3>
+  <div class="keys"><kbd>→</kbd> <kbd>←</kbd> ماه قبل/بعد · <kbd>T</kbd> امروز<br><kbd>Shift</kbd>+کلیک یا کشیدن: انتخاب چندروزه<br><kbd>Ctrl</kbd>+کلیک: افزودن/حذف از انتخاب<br><kbd>Del</kbd> حذف ساعات انتخاب · <kbd>Esc</kbd> لغو</div>
+ </aside>
+ <main>
+  <div class="top">
+   <button class="btn ic" id="next" title="ماه بعد">‹</button>
+   <button class="btn ic" id="prev" title="ماه قبل">›</button>
+   <h2 id="title"></h2>
+   <button class="btn" id="today">امروز</button>
+   <span class="sp"></span>
+   <label class="toggle"><input type="checkbox" id="showAdjacent"> روزهای ماه‌های اطراف</label>
+   <button class="btn" id="bPattern">الگوی هفتگی…</button>
+   <button class="btn" id="bCopy">کپی بین گروه‌ها…</button>
+   <button class="btn" id="bPrint">چاپ</button>
+   <button class="btn" id="bTable">جدول بازه</button>
+   <button class="btn ic" id="bTheme" title="تیره/روشن">◐</button>
+  </div>
+  <div class="cal">
+   <section id="calendarPane">
+    <div class="pt" id="ptitle"></div>
+    <div class="dows" id="dows"></div>
+    <div class="grid" id="grid"></div>
+   </section>
+   <section id="rangePane">
+    <div class="rangeTools">
+     <div><label for="rangeFrom">از تاریخ</label><div class="dfield"><input type="text" id="rangeFrom" autocomplete="off" placeholder="yyyy/mm/dd"><button type="button" class="dpkBtn" data-dp="rangeFrom" title="تقویم">📅</button></div></div>
+     <div><label for="rangeTo">تا تاریخ</label><div class="dfield"><input type="text" id="rangeTo" autocomplete="off" placeholder="yyyy/mm/dd"><button type="button" class="dpkBtn" data-dp="rangeTo" title="تقویم">📅</button></div></div>
+     <button class="btn pri" id="rangeLoad">نمایش جدول</button>
+     <button class="btn" id="rangePrint">چاپ / ذخیره PDF</button>
+    </div>
+    <h3>برنامه‌ی همه‌ی گروه‌های کاری</h3>
+    <div class="rangeInfo" id="rangeInfo"></div>
+    <div class="rangeWrap" id="rangeWrap"></div>
+   </section>
+  </div>
+  <div class="drawer" id="drawer">
+   <div class="dh"><div style="flex:1"><div class="t" id="edTitle"></div><div class="s" id="edSub"></div></div><button class="btn ic" id="edClose">✕</button></div>
+   <div class="gtabs" id="edTabs"></div>
+   <div id="edBody"></div>
+  </div>
+  <div class="bulk" id="bulk">
+   <b id="bulkN"></b>
+   <button class="btn pri" id="bkPattern">اعمال الگو</button>
+   <button class="btn" id="bkCopy">کپی</button>
+   <button class="btn" id="bkDel">حذف ساعات</button>
+   <button class="btn" id="bkX">✕</button>
+  </div>
+ </main>
+</div>
+<dialog id="dlg"></dialog>
+
+<script>
+'use strict';
+/* ============ ابزارها ============ */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const FA='۰۱۲۳۴۵۶۷۸۹',fa=s=>String(s).replace(/\d/g,d=>FA[d]);
+const pad=n=>String(n).padStart(2,'0'),mod=(a,n)=>((a%n)+n)%n,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const hm=m=>pad(Math.floor(mod(m,1440)/60))+':'+pad(mod(m,1440)%60);
+const t2m=s=>{if(!s)return 0;const[a,b]=s.split(':');return(+a||0)*60+(+b||0)};
+const durText=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+pad(m%60);
+const t2dur=s=>{if(!s)return 0;const m=/^(\d{1,3}):([0-5]\d)$/.exec(s.trim());if(!m)throw new Error('مدت را به‌شکل ساعت:دقیقه وارد کنید');return(+m[1])*60+(+m[2])};
+const durInput=(id,v)=>`<input type="text" inputmode="numeric" pattern="[0-9]{1,3}:[0-5][0-9]" class="duration" id="${id}" value="${durText(v)}" placeholder="HH:MM" aria-label="مدت ساعت و دقیقه">`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,clone=o=>JSON.parse(JSON.stringify(o));
+const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const DN=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه']; // Num_GenDayNo: 0=شنبه ... 6=جمعه
+const STATES=['روز موظف','جمعه‌کاری','تعطیل‌کاری','استراحت'];
+const fmtDur=m=>fa(Math.floor(m/60))+':'+fa(pad(m%60));
+
+/* ============ تقویم شمسی (فقط برای Mock؛ در نسخه‌ی واقعی از Tss_GenDates می‌آید) ============ */
+const jf=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+function jp(d){const o={};for(const p of jf.formatToParts(d))o[p.type]=p.value;return{y:+o.year||+o.relatedYear,m:+o.month,d:+o.day}}
+const jkey=d=>{const p=jp(d);return p.y+'/'+pad(p.m)+'/'+pad(p.d)};
+const dowOf=d=>mod(d.getUTCDay()+1,7);
+const _n=new Date(),today=new Date(Date.UTC(_n.getFullYear(),_n.getMonth(),_n.getDate(),12));
+const HOL={'01/01':'نوروز','01/02':'نوروز','01/03':'نوروز','01/04':'نوروز','01/12':'روز جمهوری اسلامی','01/13':'روز طبیعت','03/14':'رحلت امام خمینی','03/15':'قیام ۱۵ خرداد','11/22':'پیروزی انقلاب','12/29':'ملی شدن صنعت نفت','09/10':'تعطیل نمونه (داده‌ی آزمایشی)'};
+const CAL=[],IDX=new Map();
+for(let i=-900;i<=900;i++){const d=new Date(today.getTime()+i*DAY),p=jp(d),key=p.y+'/'+pad(p.m)+'/'+pad(p.d);IDX.set(key,CAL.length);CAL.push({key,date:d,dow:dowOf(d),hol:HOL[pad(p.m)+'/'+pad(p.d)]||null,y:p.y,m:p.m,d:p.d})}
+const monthFirst=d=>new Date(d.getTime()-(jp(d).d-1)*DAY);
+const monthDays=f=>{const a=[],m=jp(f).m;let d=f;while(jp(d).m===m){a.push(d);d=new Date(d.getTime()+DAY)}return a};
+
+/* ============ داده‌ی Mock (جایگزین Stored Procedureها) ============ */
+let GROUPS=[
+ {id:101,code:'ADM',name:'اداری',color:'#2563eb'},
+ {id:102,code:'SHP',name:'فروشگاه',color:'#0d9488'},
+ {id:130,code:'RT12',name:'شیفت ۱۲ساعته چرخشی',color:'#9333ea'},
+ {id:140,code:'SEC',name:'حراست و نگهبانی',color:'#ea580c'}];
+let GM=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
+const rk=(g,k)=>g+'|'+k,Z={s:0,l:0};
+const DB=new Map();let SEQ=1000;
+function mkRec(gid,key,state,start,len,rx){return{id:SEQ++,gid,key,state,start,len,rx:[0,1,2].map(i=>rx&&rx[i]?{...rx[i]}:{...Z}),ts:SEQ}}
+CAL.forEach((c,i)=>{
+ const st=c.hol?2:(c.dow===6?1:0);
+ DB.set(rk(101,c.key),c.dow===6?mkRec(101,c.key,c.hol?2:3,0,0):mkRec(101,c.key,c.hol?2:0,450,c.dow===5?300:540,c.dow===5?[]:[{s:720,l:30}]));
+ DB.set(rk(102,c.key),mkRec(102,c.key,c.hol?2:0,540,720,[{s:840,l:45},{s:1050,l:30}]));
+ const k=mod(i,8),day=k<4,rest=k===3||k===7;
+ DB.set(rk(130,c.key),day?mkRec(130,c.key,rest?3:st,420,720,[{s:540,l:15},{s:780,l:30}]):mkRec(130,c.key,rest?3:st,1140,720,[{s:1260,l:30}]));
+ if(i%2===0)DB.set(rk(140,c.key),mkRec(140,c.key,st,360,1440,[{s:720,l:60}]));
+ else DB.set(rk(140,c.key),mkRec(140,c.key,3,0,0));
+});
+function planPattern(p,apply){
+ let ins=0,upd=0,skip=0;const a=IDX.get(p.from),b=IDX.get(p.to);
+ if(a==null||b==null||a>b)throw new Error('بازه‌ی تاریخ معتبر نیست');
+ for(let i=a;i<=b;i++){const c=CAL[i],ex=DB.get(rk(p.gid,c.key));
+  if(ex&&!p.overwrite){skip++;continue}
+  ex?upd++:ins++;
+  if(!apply)continue;
+  const w=p.week[c.dow],on=w.on;
+  const state=!on?3:(c.hol?2:(c.dow===6?1:0));
+  const r=on?mkRec(p.gid,c.key,state,w.start,w.len,(w.rx||p.rx||[]).filter(x=>x.l>0)):mkRec(p.gid,c.key,3,0,0);
+  if(ex)r.id=ex.id;DB.set(rk(p.gid,c.key),r)}
+ return{ins,upd,skip}}
+function planCopy(p,apply){
+ const a=IDX.get(p.from),b=IDX.get(p.to),d0=IDX.get(p.dest);
+ if(a==null||b==null||d0==null||a>b)throw new Error('تاریخ‌ها معتبر نیستند');
+ const span=b-a+1,source=Array.from({length:span},(_,i)=>{const r=DB.get(rk(p.src,CAL[a+i].key));return r?clone(r):null});let ins=0,upd=0;
+ for(let t=0;t<Math.max(1,p.times);t++)for(let i=0;i<span;i++){
+  const src=source[i],ti=d0+t*span+i;if(!src||ti>=CAL.length)continue;
+  const key=CAL[ti].key,ex=DB.get(rk(p.dst,key));ex?upd++:ins++;
+  if(apply){const r=mkRec(p.dst,key,CAL[ti].hol?2:src.state,src.start,src.len,src.rx);if(ex)r.id=ex.id;DB.set(rk(p.dst,key),r)}}
+ return{ins,upd}}
+const mock={
+ getDates:({from,to})=>CAL.filter(c=>c.key>=from&&c.key<=to).map(c=>({dk:c.key,dow:c.dow,hol:c.hol?1:0,holtitle:c.hol})),
+ getRecords:({from,to})=>[...DB.values()].filter(r=>r.key>=from&&r.key<=to).map(clone),
+ save:({rec})=>{const c=CAL[IDX.get(rec.key)];const r=clone(rec);if(c&&c.hol)r.state=2;
+  if(!r.id)r.id=SEQ++;DB.set(rk(r.gid,r.key),r);return r},
+ removeOne:({gid,key})=>{const r=DB.get(rk(gid,key));DB.delete(rk(gid,key));return{count:r?1:0,batchId:null,recs:r?[clone(r)]:[]}},
+ previewPattern:p=>planPattern(p,false),applyPattern:p=>planPattern(p,true),
+ previewCopy:p=>planCopy(p,false),applyCopy:p=>planCopy(p,true),
+ deleteKeys:({gids,keys})=>{const out=[];gids.forEach(g=>keys.forEach(k=>{const r=DB.get(rk(g,k));if(r){out.push(clone(r));DB.delete(rk(g,k))}}));return{count:out.length,batchId:null,recs:out}},
+ previewDelete:({gids,keys})=>({count:gids.reduce((n,g)=>n+keys.filter(k=>DB.has(rk(g,k))).length,0)}),
+ undo:({recs})=>{(recs||[]).forEach(r=>DB.set(rk(r.gid,r.key),r));return{restored:(recs||[]).length,conflicts:0}}
+};
+/* ============ پل Delphi ↔ JS (WebView2) ============ */
+const HAS_WV=!!(window.chrome&&window.chrome.webview),pend=new Map();let rid=0;
+if(HAS_WV)chrome.webview.addEventListener('message',e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data,p=pend.get(m.id);if(!p)return;pend.delete(m.id);clearTimeout(p.t);m.ok?p.res(m.data):p.rej(new Error(m.error||'خطای ناشناخته'))});
+/* ساعت شنی: تا وقتی درخواستی در جریان است نمایش داده می‌شود */
+let busyCount=0,busyTimer=0;
+function busy(d){busyCount+=d;clearTimeout(busyTimer);const el=$('#busy');if(!el)return;
+ if(busyCount>0){if(!el.classList.contains('on'))busyTimer=setTimeout(()=>el.classList.add('on'),150)}
+ else busyTimer=setTimeout(()=>el.classList.remove('on'),80)}
+function host(action,payload,ms=600000){busy(1);return new Promise((res,rej)=>{const id=++rid,t=setTimeout(()=>{pend.delete(id);rej(new Error('پاسخی از برنامه دریافت نشد (Timeout)'))},ms);pend.set(id,{res,rej,t});chrome.webview.postMessage({id,action,payload})}).finally(()=>busy(-1))}
+const hostLog=o=>{if(HAS_WV)try{chrome.webview.postMessage({id:0,action:'log',payload:o})}catch(e){}};
+
+/* نگاشت بین شکل داده‌ی صفحه و Stored Procedureهای واقعی */
+const low=o=>{const r={};for(const k in o)r[k.toLowerCase()]=o[k];return r};
+const toRec=r=>{r=low(r);return{id:r.id,gid:r.gid,key:r.dk,state:r.state,start:r.st,len:r.ln,
+ rx:[{s:r.r1s,l:r.r1l},{s:r.r2s,l:r.r2l},{s:r.r3s,l:r.r3l}],spec:{s:r.ss,e:r.se},ts:r.ts}};
+const dateRec=r=>{r=low(r);const value=(...keys)=>{for(const k of keys)if(r[k]!=null)return r[k];return null};
+ const key=String(value('dk','datekey','key','dat_genshamsidate')||''),dow=Number(value('dow','dayno','num_gendayno'));
+ const h=value('hol','isholiday','holiday'),title=value('holtitle','holidaytitle','holidayname','title');
+ return{key,dow,holiday:h===true||+h===1?(title||'تعطیل رسمی'):null,miladi:value('miladi','miladikey','dat_genmiladidate')}}
+const sumRow=r=>{r=low(r||{});return{ins:+r.ins||0,upd:+r.upd||0,skip:+r.skip||0,batchId:r.token||null}};
+const delRow=r=>{r=low(r||{});return{count:+r.cnt||0,batchId:r.batchid||null,recs:[]}};
+const PAL=['#2563eb','#0d9488','#9333ea','#ea580c','#db2777','#65a30d','#0891b2','#ca8a04'];
+const REAL={
+ async init(){const d=await host('init');
+  GROUPS=(d.groups||[]).map((g,i)=>{g=low(g);return{id:g.id,code:g.code,name:g.name,color:PAL[i%PAL.length]}});
+  if(!GROUPS.length)throw new Error('هیچ گروه کاری تعریف نشده است');
+  GM=Object.fromEntries(GROUPS.map(g=>[g.id,g]));vis=new Set(GROUPS.map(g=>g.id));
+  if(d.readOnly)document.documentElement.classList.add('ro');
+  return d},
+  async getDates({from,to}){return host('getDates',{from,to})},
+ async getRecords({from,to}){return(await host('getRecords',{from,to})).map(toRec)},
+ async save({rec}){
+  const p={SiWorkGroup:rec.gid,DateKey:rec.key,State:rec.state,Start:rec.start,Len:rec.len,
+   R1S:rec.rx[0].s,R1L:rec.rx[0].l,R2S:rec.rx[1].s,R2L:rec.rx[1].l,R3S:rec.rx[2].s,R3L:rec.rx[2].l,
+   SpecStart:rec.spec?rec.spec.s:0,SpecEnd:rec.spec?rec.spec.e:0};
+  if(rec.id)p.SiEmpWorkTime=rec.id;      // بدون id = رکورد جدید
+  if(rec.ts)p.Stm=rec.ts;                // برای تشخیص ویرایش هم‌زمان
+  await host('save',p);return true},
+ removeOne({gid,key}){return REAL.deleteKeys({gids:[gid],keys:[key]})},
+ async previewPattern(p){return sumRow((await host('previewPattern',p))[0])},
+ async applyPattern(p){return sumRow((await host('applyPattern',p))[0])},
+ async previewCopy(p){return sumRow((await host('previewCopy',p))[0])},
+ async applyCopy(p){return sumRow((await host('applyCopy',p))[0])},
+ async previewDelete({gids,keys}){return{count:delRow((await host('previewDelete',{GroupsJson:gids,KeysJson:keys}))[0]).count}},
+ async deleteKeys({gids,keys}){return delRow((await host('applyDelete',{GroupsJson:gids,KeysJson:keys}))[0])},
+ async undo({batchId}){const r=low((await host('undo',{BatchId:batchId}))[0]||{});
+  return{removed:+r.removed||0,updated:+r.updated||0,restored:+r.restored||0,conflicts:+r.conflicts||0}}
+};
+/* تعطیلات رسمی از دیتابیس (Tss_EmpWorkTimeDatesStp). نام ستون‌ها با الگو پیدا می‌شود و اولین ردیف در لاگ Delphi ثبت می‌شود */
+let _hlog=false;
+async function loadHolidays(from,to){
+ const days=CAL.filter(c=>c.key>=from&&c.key<=to);days.forEach(c=>{c.hol=null});
+ try{const rows=await call('getDates',{from,to});
+  if(!_hlog){_hlog=true;hostLog({getDatesFirstRow:rows[0]||null,rows:rows.length})}
+  rows.map(dateRec).forEach(d=>{const c=CAL[IDX.get(d.key)];if(c){if(d.dow>=0&&d.dow<=6)c.dow=d.dow;c.hol=d.holiday}})
+ }catch(e){hostLog({getDatesError:String(e.message||e)})}}
+function call(action,payload){
+ if(HAS_WV)return REAL[action](payload);
+ return new Promise((res,rej)=>{try{res(mock[action](payload))}catch(e){rej(e)}})}
+
+/* ============ وضعیت برنامه ============ */
+let viewFirst=monthFirst(today),RC=new Map(),vis=new Set(GROUPS.map(g=>g.id));
+let sel=new Set(),anchor=null,openKey=null,eg=null,draft=null,isNew=false;
+let showAdjacent=false;
+try{showAdjacent=localStorage.getItem('wh-adjacent')==='1'}catch(e){}
+$('#showAdjacent').checked=showAdjacent;
+const net=d=>d.state===3?0:Math.max(0,d.len-d.rx.reduce((a,r)=>a+(r.l>0?r.l:0),0));
+const toastErr=e=>toast('خطا: '+(e.message||e));
+
+function currentMonthRange(){const ds=monthDays(viewFirst);return[jkey(ds[0]),jkey(ds[ds.length-1])]}
+function calendarCells(){
+ const ds=monthDays(viewFirst),lead=dowOf(viewFirst);
+ if(!showAdjacent)return Array.from({length:lead},()=>null).concat(ds);
+ const total=Math.ceil((lead+ds.length)/7)*7,first=new Date(viewFirst.getTime()-lead*DAY);
+ return Array.from({length:total},(_,i)=>new Date(first.getTime()+i*DAY))
+}
+function visibleCalendarRange(){const ds=calendarCells().filter(Boolean);return[jkey(ds[0]),jkey(ds[ds.length-1])]}
+async function loadMonth(){
+ const[ from,to ]=showAdjacent?visibleCalendarRange():currentMonthRange();
+ const[rows]=await Promise.all([call('getRecords',{from,to}),HAS_WV?loadHolidays(from,to):0]);
+ RC=new Map(rows.map(r=>[rk(r.gid,r.key),r]));
+ renderAll()}
+function renderAll(){renderGrid();renderSide();paintSel();if(openKey)refreshDrawerHead()}
+
+/* ============ رندر تقویم ============ */
+function renderGrid(){
+ const ds=monthDays(viewFirst),p=jp(viewFirst);
+ $('#title').textContent=MN[p.m-1]+' '+fa(p.y);$('#ptitle').textContent='تقویم ساعات کار — '+MN[p.m-1]+' '+fa(p.y);
+ $('#dows').innerHTML=DN.map((n,i)=>`<div class="${i===6?'fri':''}">${n}</div>`).join('');
+ const tk=jkey(today);let h='';
+ calendarCells().forEach(d=>{
+  if(!d){h+='<div class="day pad"></div>';return}
+  const k=jkey(d),parts=jp(d),c=CAL[IDX.get(k)]||{dow:dowOf(d),hol:null},dd=parts.d,outside=parts.y!==p.y||parts.m!==p.m;
+  const recs=GROUPS.filter(g=>vis.has(g.id)).map(g=>RC.get(rk(g.id,k))).filter(Boolean);
+  const chips=recs.slice(0,3).map(r=>{const e=r.start+r.len;
+   const t=r.state===3?'استراحت':fa(hm(r.start))+'–'+fa(hm(e))+(e>1440?'<sup>+۱</sup>':'');
+   return `<div class="chip st${r.state}" data-g="${r.gid}" style="--g:${GM[r.gid].color}" title="${esc(GM[r.gid].name)} · ${STATES[r.state]}"><span>${t}</span></div>`}).join('')+(recs.length>3?`<div class="more">+${fa(recs.length-3)} گروه دیگر</div>`:'');
+  h+=`<div class="day ${outside?'otherMonth':''} ${c.dow===6?'fri':''} ${c.hol?'hol':''} ${k===tk?'today':''}" data-k="${k}"><div class="dn"><span class="n">${fa(dd)}</span>${c.hol?`<small title="${esc(c.hol)}">${esc(c.hol)}</small>`:''}</div>${chips}</div>`});
+ $('#grid').innerHTML=h}
+function renderSide(){
+ const ds=monthDays(viewFirst),keys=new Set(ds.map(jkey));
+ $('#groups').innerHTML=GROUPS.map(g=>{let days=0,mins=0;
+  RC.forEach(r=>{if(r.gid===g.id&&keys.has(r.key)&&r.state!==3&&r.len>0){days++;mins+=net(r)}});
+  return `<label class="grp" style="--g:${g.color}"><input type="checkbox" data-g="${g.id}" ${vis.has(g.id)?'checked':''}><span class="nm"><b>${esc(g.name)}</b><small>${fa(days)} روز کاری · ${fmtDur(mins)} ساعت خالص</small></span><span class="dot"></span></label>`}).join('')}
+$('#groups').addEventListener('change',e=>{const g=+e.target.dataset.g;e.target.checked?vis.add(g):vis.delete(g);renderGrid();paintSel()});
+function paintSel(){$$('.day[data-k]').forEach(c=>c.classList.toggle('sel',sel.has(c.dataset.k)));
+ const n=sel.size,multi=n>1||(n===1&&!openKey);$('#bulk').classList.toggle('on',multi);$('#bulkN').textContent=fa(n)+' روز انتخاب شد'}
+function go(delta){const f=delta>0?new Date(viewFirst.getTime()+32*DAY):new Date(viewFirst.getTime()-DAY);viewFirst=monthFirst(f);clearSel();loadMonth().catch(toastErr)}
+$('#next').onclick=()=>go(1);$('#prev').onclick=()=>go(-1);
+$('#showAdjacent').onchange=e=>{showAdjacent=e.target.checked;try{localStorage.setItem('wh-adjacent',showAdjacent?'1':'0')}catch(err){}clearSel();loadMonth().catch(toastErr)};
+$('#today').onclick=()=>{viewFirst=monthFirst(today);clearSel();loadMonth()};
+$('#bPrint').onclick=()=>print();
+$('#bTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('wh-theme',t)}catch(e){}};
+try{const t=localStorage.getItem('wh-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+
+/* ============ انتخاب (کلیک / کشیدن / Shift / Ctrl) ============ */
+function rangeKeys(a,b){const lo=a<b?a:b,hi=a<b?b:a;return CAL.filter(c=>c.key>=lo&&c.key<=hi).map(c=>c.key)}
+function clearSel(){sel=new Set();anchor=null;closeEditor();paintSel()}
+let down=null,dragged=false;
+$('#grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.day[data-k]');if(!c)return;down=c.dataset.k;dragged=false});
+$('#grid').addEventListener('pointerover',e=>{if(!down)return;const c=e.target.closest('.day[data-k]');if(!c)return;
+ if(c.dataset.k!==down||dragged){dragged=true;sel=new Set(rangeKeys(down,c.dataset.k));paintSel()}});
+addEventListener('pointerup',e=>{if(!down)return;const k=down;down=null;
+ if(dragged){anchor=k;closeEditor(true);paintSel();return}
+ if(e.shiftKey&&anchor){sel=new Set(rangeKeys(anchor,k));closeEditor(true);paintSel();return}
+ if(e.ctrlKey||e.metaKey){sel.has(k)?sel.delete(k):sel.add(k);anchor=k;closeEditor(true);paintSel();return}
+ anchor=k;sel=new Set([k]);openEditor(k)});
+$('#bkX').onclick=clearSel;
+
+/* ============ ویرایشگر روز (Drawer) ============ */
+function defaultDraft(k){const c=CAL[IDX.get(k)];
+ return{gid:eg,key:k,state:c.hol?2:(c.dow===6?3:0),start:480,len:480,rx:[{s:720,l:30},{...Z},{...Z}]}}
+function openEditor(k){openKey=k;if(!vis.has(eg)||eg==null)eg=null;
+ const withRec=GROUPS.find(g=>vis.has(g.id)&&RC.has(rk(g.id,k)));
+ eg=eg&&vis.has(eg)&&RC.has(rk(eg,k))?eg:(withRec?withRec.id:(GROUPS.find(g=>vis.has(g.id))||GROUPS[0]).id);
+ loadDraft();$('#drawer').classList.add('open');paintSel();renderAll()}
+function closeEditor(keepSel){openKey=null;draft=null;$('#drawer').classList.remove('open');if(!keepSel){sel=new Set()}paintSel()}
+$('#edClose').onclick=()=>closeEditor();
+function loadDraft(){const r=RC.get(rk(eg,openKey));draft=r?clone(r):null;isNew=!r;refreshDrawerHead();renderEdBody()}
+function refreshDrawerHead(){const c=CAL[IDX.get(openKey)];if(!c)return;
+ $('#edTitle').textContent=DN[c.dow]+' '+fa(c.d)+' '+MN[c.m-1]+' '+fa(c.y);
+ $('#edSub').textContent=c.date.toISOString().slice(0,10).replaceAll('-','/')+' میلادی';
+ $('#edTabs').innerHTML=GROUPS.map(g=>`<div class="gt ${g.id===eg?'on':''} ${RC.has(rk(g.id,openKey))?'':'no'}" style="--g:${g.color}" data-g="${g.id}"><span class="dot"></span>${esc(g.name)}</div>`).join('')}
+$('#edTabs').addEventListener('click',e=>{const t=e.target.closest('.gt');if(!t)return;eg=+t.dataset.g;loadDraft()});
+function renderEdBody(){
+ const b=$('#edBody'),c=CAL[IDX.get(openKey)],g=GM[eg];
+ if(!draft){b.innerHTML=`<div class="empty">برای «${esc(g.name)}» در این روز ساعتی ثبت نشده است.<br><button class="btn pri" id="edAdd">افزودن ساعات کار</button></div>`;
+  $('#edAdd').onclick=()=>{draft=defaultDraft(openKey);isNew=true;renderEdBody()};return}
+ b.style.setProperty('--g',g.color);
+ b.innerHTML=`${c.hol?`<div class="banner">تعطیل رسمی: ${esc(c.hol)} — هنگام ذخیره، وضعیت روز خودکار «تعطیل‌کاری» می‌شود.</div>`:''}
+ <label class="lb">وضعیت روز</label><div class="seg ${c.hol?'lock':''}" id="edState">${STATES.map((s,i)=>`<button data-s="${i}">${s}</button>`).join('')}</div>
+ <label class="lb">نوار زمانی ۲۴ ساعته<span class="hint">کشیدن: جابه‌جایی · لبه‌ها: تغییر طول · دابل‌کلیک: استراحت جدید</span></label>
+ <div class="tl" id="tl"></div>
+ <div class="row2" style="margin-top:12px"><div><label>شروع شیفت</label><input type="time" step="300" id="inS"></div><div><label>مدت شیفت (ساعت:دقیقه)</label>${durInput('inL',draft.len)}</div><div><label>پایان</label><output id="outE"></output></div></div>
+ <label class="lb">استراحت‌ها</label>
+ ${[0,1,2].map(i=>`<div class="rxrow"><span class="dot rxd"></span><span>استراحت ${fa(i+1)}</span><input type="time" step="300" data-rx="${i}" data-f="s" title="شروع"><input type="text" inputmode="numeric" pattern="[0-9]{1,3}:[0-5][0-9]" class="duration" data-rx="${i}" data-f="l" title="مدت ساعت و دقیقه" placeholder="HH:MM" value="${durText(draft.rx[i].l)}"><button class="btn ic" data-clr="${i}" title="پاک کردن">✕</button></div>`).join('')}
+ <label class="lb">شروع و پایان روز (شیفت‌های بین دو روز)</label><div class="row2"><div><label>شروع روز از ساعت</label><input type="time" step="300" id="inSs"></div><div><label>تا ساعت (روز بعد)</label><input type="time" step="300" id="inSe"></div></div>
+ <div class="sum" id="edSum"></div><div id="edWarn"></div>
+ <div class="actions"><button class="btn pri" id="edSave">ذخیره</button>${isNew?'':'<button class="btn dng" id="edDel">حذف</button>'}</div>`;
+ $('#edState').onclick=e=>{const s=e.target.closest('button');if(!s||c.hol)return;draft.state=+s.dataset.s;syncForm()};
+ $('#inS').onchange=e=>{const n=t2m(e.target.value),d=n-draft.start;draft.start=n;draft.rx.forEach(r=>{if(r.l>0)r.s=mod(r.s+d,1440)});syncForm()};
+ $('#inL').onchange=e=>{try{draft.len=clamp(t2dur(e.target.value),0,1440)}catch(err){toast(err.message)}syncForm()};
+ $$('[data-rx]',b).forEach(i=>i.onchange=e=>{try{const f=i.dataset.f;draft.rx[+i.dataset.rx][f]=f==='l'?t2dur(e.target.value):t2m(e.target.value)}catch(err){toast(err.message)}syncForm()});
+ $$('[data-clr]',b).forEach(x=>x.onclick=()=>{draft.rx[+x.dataset.clr]={...Z};syncForm()});
+ $('#tl').ondblclick=e=>{const r=$('#tl').getBoundingClientRect(),m=mod(Math.round((r.right-e.clientX)/r.width*1440/5)*5,1440),i=draft.rx.findIndex(x=>x.l===0);if(i>=0){draft.rx[i]={s:m,l:30};syncForm()}};
+ $('#inSs').onchange=e=>{draft.spec={s:t2m(e.target.value),e:(draft.spec||{}).e||0};syncForm()};
+ $('#inSe').onchange=e=>{draft.spec={s:(draft.spec||{}).s||0,e:t2m(e.target.value)};syncForm()};
+ $('#edSave').onclick=saveDraft;
+ if($('#edDel'))$('#edDel').onclick=async()=>{try{const r=await call('removeOne',{gid:eg,key:openKey});await loadMonth();loadDraft();toast('ساعات این روز حذف شد',canUndo(r)?async()=>{await doUndo(r);await loadMonth();loadDraft()}:null)}catch(e){toastErr(e)}};
+ syncForm()}
+function segs(s,l){s=mod(s,1440);l=clamp(l,0,1440);const e=s+l;return e<=1440?[[s,e]]:[[s,1440],[0,e-1440]]}
+function drawTL(){
+ const tl=$('#tl');if(!tl||!draft)return;let h='';
+ for(let t=0;t<24;t+=3)h+=`<div class="tick" style="right:${t/24*100}%">${fa(pad(t))}</div>`;
+ const rp=(a,b)=>`right:${a/14.4}%;width:${(b-a)/14.4}%`;
+ if(draft.len>0){const ss=segs(draft.start,draft.len);
+  ss.forEach((sg,i)=>{h+=`<div class="blk" data-k="move" style="${rp(sg[0],sg[1])};opacity:${draft.state===3?.45:1}">${i===0?fa(hm(draft.start))+'–'+fa(hm(draft.start+draft.len)):''}${i===0?'<div class="hd s" data-k="rs"></div>':''}${i===ss.length-1?'<div class="hd e" data-k="re"></div>':''}</div>`})}
+ draft.rx.forEach((r,i)=>{if(r.l>0)segs(r.s,r.l).forEach(sg=>{h+=`<div class="blk rx" data-k="rx" data-i="${i}" style="${rp(sg[0],sg[1])}" title="استراحت ${fa(i+1)}"></div>`})});
+ tl.innerHTML=h;
+ $$('[data-k]',tl).forEach(el=>el.onpointerdown=e=>startDrag(e,el.dataset.k,+el.dataset.i))}
+function startDrag(e,kind,idx){
+ e.preventDefault();e.stopPropagation();
+ const rect=$('#tl').getBoundingClientRect(),x0=e.clientX,base=clone(draft);
+ const mv=ev=>{const dm=Math.round((x0-ev.clientX)/rect.width*1440/5)*5,d=draft;
+  if(kind==='move'){d.start=mod(base.start+dm,1440);d.rx.forEach((r,i)=>{if(base.rx[i].l>0)r.s=mod(base.rx[i].s+dm,1440)})}
+  else if(kind==='rs'){const nl=clamp(base.len-dm,15,1440);d.len=nl;d.start=mod(base.start+(base.len-nl),1440)}
+  else if(kind==='re'){d.len=clamp(base.len+dm,15,1440)}
+  else if(kind==='rx'){d.rx[idx].s=mod(base.rx[idx].s+dm,1440)}
+  syncForm()};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+function validate(d){const w=[],rs=d.rx.map((r,i)=>({...r,i})).filter(r=>r.l>0);
+ if(d.state!==3&&d.len<=0)w.push('مدت شیفت صفر است.');
+ rs.forEach(r=>{if(mod(r.s-d.start,1440)+r.l>d.len)w.push(`استراحت ${fa(r.i+1)} بیرون از بازه‌ی شیفت است.`)});
+ for(let a=0;a<rs.length;a++)for(let b=a+1;b<rs.length;b++)if(mod(rs[b].s-rs[a].s,1440)<rs[a].l||mod(rs[a].s-rs[b].s,1440)<rs[b].l)w.push(`استراحت ${fa(rs[a].i+1)} و ${fa(rs[b].i+1)} هم‌پوشانی دارند.`);
+ return w}
+function syncForm(){
+ if(!draft||!$('#inS'))return;const d=draft;
+ $$('#edState button').forEach(b=>b.classList.toggle('on',+b.dataset.s===d.state));
+ $('#inS').value=hm(d.start);$('#inL').value=durText(d.len);if($('#inSs')){$('#inSs').value=hm((d.spec||{}).s||0);$('#inSe').value=hm((d.spec||{}).e||0)}
+ $('#outE').textContent=fa(hm(d.start+d.len))+(d.start+d.len>1440?' (فردا)':'');
+ $$('[data-rx]').forEach(i=>{const r=d.rx[+i.dataset.rx];i.value=i.dataset.f==='l'?durText(r.l):hm(r.s)});
+ $('#edSum').textContent=d.state===3?'روز استراحت — ساعت کاری محاسبه نمی‌شود':`ساعت کاری خالص: ${fmtDur(net(d))} (ناخالص ${fmtDur(d.len)})`;
+ const w=validate(d);$('#edWarn').innerHTML=w.map(x=>`<div class="warn">⚠ ${x}</div>`).join('');
+ drawTL()}
+async function saveDraft(){
+ if(draft.state!==3&&draft.len<=0)return toast('مدت شیفت باید بزرگ‌تر از صفر باشد');
+ try{await call('save',{rec:draft});await loadMonth();loadDraft();toast('ذخیره شد')}catch(e){toastErr(e)}}
+
+/* ============ Toast ============ */
+function toast(msg,undo){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>`;
+ if(undo){const b=document.createElement('button');b.textContent='بازگردانی';b.onclick=()=>{t.remove();undo()};t.append(b)}
+ document.body.append(t);setTimeout(()=>t.remove(),undo?9000:3000)}
+const canUndo=r=>!!(r&&(r.batchId||(r.recs&&r.recs.length)));
+async function doUndo(r){try{const u=await call('undo',{batchId:r.batchId,recs:r.recs});
+ if(u&&u.conflicts)toast(`بازگردانی انجام شد؛ ${fa(u.conflicts)} رکورد به‌دلیل تداخل بازگردانده نشد`)}catch(e){toastErr(e)}}
+
+/* ============ دیالوگ‌های عملیات گروهی ============ */
+const dlg=$('#dlg');
+const gOpts=(sel)=>GROUPS.map(g=>`<option value="${g.id}" ${g.id===sel?'selected':''}>${esc(g.name)}</option>`).join('');
+const selRange=()=>{if(sel.size){const a=[...sel].sort();return[a[0],a[a.length-1]]}return currentMonthRange()};
+const tin=(id,v)=>`<input type="time" step="300" id="${id}" value="${hm(v)}">`;
+const jalaliKeyRE=/^\d{4}\/\d{2}\/\d{2}$/;
+let rptGid=0;
+function renderGroupReport(dateRows,records,from,to){
+ const g=GM[rptGid],byKey=new Map(records.filter(r=>r.gid===rptGid).map(r=>[r.key,r]));
+ let work=0,mins=0;
+ const rest=(r,i)=>r.rx[i]&&r.rx[i].l>0?`${fa(hm(r.rx[i].s))} (${fmtDur(r.rx[i].l)})`:'—';
+ const body=dateRows.map(d=>{
+  const r=byKey.get(d.key),meta=d.holiday?`<span class="holiday">${esc(d.holiday)}</span>`:'—';
+  const head=`<td class="dateCell">${fa(d.key)}</td><td>${esc(DN[d.dow]||'')}</td><td class="dayMeta">${meta}</td>`;
+  if(!r)return `<tr>${head}<td colspan="9"><span class="emptyCell">ثبت‌نشده</span></td></tr>`;
+  const noWork=r.state===3||r.len<=0,end=r.start+r.len;
+  if(!noWork){work++;mins+=net(r)}
+  const tm=noWork?['—','—','—','—']:[fa(hm(r.start)),fa(hm(end))+(end>1440?' (+۱)':''),fmtDur(r.len),fmtDur(net(r))];
+  const sp=r.spec&&(r.spec.s||r.spec.e)?`${fa(hm(r.spec.s))} – ${fa(hm(r.spec.e))}`:'—';
+  return `<tr class="${r.state!==0?'rptOff':''}">${head}<td>${esc(STATES[r.state]||'')}</td>${tm.map(x=>`<td>${x}</td>`).join('')}<td>${rest(r,0)}</td><td>${rest(r,1)}</td><td>${rest(r,2)}</td><td>${sp}</td></tr>`
+ }).join('');
+ $('#rangeInfo').textContent=`گزارش سریع تقویم کاری «${g.name}» · ${fa(dateRows.length)} روز · ${fa(work)} روز کاری · ${fmtDur(mins)} ساعت خالص · ${fa(from)} تا ${fa(to)}`;
+ $('#rangeWrap').innerHTML=`<table id="rangeTable" class="rangeTable"><thead><tr><th>تاریخ</th><th>روز هفته</th><th>مناسبت</th><th>وضعیت روز</th><th>شروع</th><th>پایان</th><th>مدت</th><th>خالص</th><th>استراحت ۱ (شروع/مدت)</th><th>استراحت ۲</th><th>استراحت ۳</th><th>شروع روز / تا ساعت</th></tr></thead><tbody>${body}</tbody></table>`
+}
+function renderRangeTable(dateRows,records,from,to){
+ const byKey=new Map(records.map(r=>[rk(r.gid,r.key),r]));
+ const groupHeads=GROUPS.map(g=>`<th>${esc(g.name)}</th>`).join('');
+ const body=dateRows.map(d=>{
+  const meta=[];
+  if(d.dow===6)meta.push('جمعه');
+  if(d.holiday)meta.push(`<span class="holiday">${esc(d.holiday)}</span>`);
+  const cells=GROUPS.map(g=>{
+   const r=byKey.get(rk(g.id,d.key));
+   if(!r)return '<td><span class="emptyCell">ثبت‌نشده</span></td>';
+   const state=STATES[r.state]||'وضعیت نامشخص';
+   if(r.state===3||r.len<=0)return `<td><span class="cellStatus">${esc(state)}</span></td>`;
+   const end=r.start+r.len,endText=fa(hm(end))+(end>1440?' (+۱)':'');
+   const breaks=r.rx.filter(x=>x.l>0).length;
+   return `<td><span class="cellStatus">${esc(state)}</span><div class="cellHours">${fa(hm(r.start))}–${endText}</div><small class="cellMeta">مدت ${fmtDur(r.len)} · خالص ${fmtDur(net(r))}${breaks?' · '+fa(breaks)+' استراحت':''}</small></td>`
+  }).join('');
+  return `<tr><td class="dateCell">${fa(d.key)}</td><td>${esc(DN[d.dow]||'')}</td><td class="dayMeta">${meta.join(' · ')||'—'}</td>${cells}</tr>`
+ }).join('');
+ $('#rangeInfo').textContent=`${fa(dateRows.length)} روز · ${fa(GROUPS.length)} گروه · ${fa(from)} تا ${fa(to)}`;
+ $('#rangeWrap').innerHTML=`<table id="rangeTable" class="rangeTable"><thead><tr><th>تاریخ</th><th>روز هفته</th><th>مناسبت</th>${groupHeads}</tr></thead><tbody>${body}</tbody></table>`
+}
+async function loadRangeTable(){
+ const from=$('#rangeFrom').value.trim(),to=$('#rangeTo').value.trim();
+ if(!jalaliKeyRE.test(from)||!jalaliKeyRE.test(to)||from>to)throw new Error('بازه‌ی شمسی معتبر وارد کنید (yyyy/mm/dd).');
+ $('#rangeInfo').textContent='در حال دریافت اطلاعات…';$('#rangeWrap').innerHTML='';
+ const [rawDates,records]=await Promise.all([call('getDates',{from,to}),call('getRecords',{from,to})]);
+ const dates=rawDates.map(dateRec).filter(d=>jalaliKeyRE.test(d.key)&&d.dow>=0&&d.dow<=6);
+ if(!dates.length){$('#rangeInfo').textContent='در این بازه تاریخی یافت نشد.';return}
+ dates.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+ (rptGid?renderGroupReport:renderRangeTable)(dates,records,from,to)
+}
+function enterRangeView(){
+ const[from,to]=selRange();$('#rangeFrom').value=from;$('#rangeTo').value=to;
+ document.body.classList.add('range-mode');$('#bTable').textContent='بازگشت به تقویم';
+ loadRangeTable().catch(e=>{ $('#rangeInfo').textContent='خطا در دریافت بازه';$('#rangeWrap').innerHTML=`<div class="empty">${esc(e.message||e)}</div>`;toastErr(e)})
+}
+function leaveRangeView(){rptGid=0;document.body.classList.remove('range-mode');$('#bTable').textContent='جدول بازه'}
+function openDlg(html,onInput,onOk,okText,wide){
+ dlg.className=wide?'wide':'';
+ dlg.innerHTML=`<div class="dg">${html}<div class="pv" id="pv"></div><div class="dfoot"><button class="btn" id="dgNo">انصراف</button><button class="btn pri" id="dgOk">${okText}</button></div></div>`;
+ let seq=0,tm=0;
+ const refresh=async()=>{if(!dlg.open)return;const my=++seq;
+  try{const h=await onInput();if(my!==seq||!dlg.open)return;$('#pv').className='pv';$('#pv').innerHTML=h;$('#dgOk').disabled=false}
+  catch(e){if(my!==seq||!dlg.open)return;$('#pv').className='pv bad';$('#pv').textContent=e.message;$('#dgOk').disabled=true}};
+ const later=()=>{clearTimeout(tm);$('#dgOk').disabled=true;tm=setTimeout(refresh,300)};
+ dlg.oninput=later;dlg.onchange=later;$('#dgNo').onclick=()=>dlg.close();
+ $('#dgOk').onclick=async()=>{const b=$('#dgOk');b.disabled=true;try{await onOk();dlg.close()}catch(e){b.disabled=false;toastErr(e)}};
+ dlg.showModal();refresh()}
+function openPattern(){
+ const[f,t]=selRange(),g0=(GROUPS.find(g=>vis.has(g.id))||GROUPS[0]).id;
+ const def=i=>i===6?{on:false,s:0,l:0}:{on:true,s:450,l:i===5?300:540};
+ const rd=(i,k)=>k===0&&i!==6?{s:720,l:30}:{s:0,l:0};
+ const DNS=['ش','۱ش','۲ش','۳ش','۴ش','۵ش','ج'];
+ openDlg(`<h3>اعمال الگوی هفتگی</h3>
+ <div class="fl three"><div><label>گروه کاری</label><select id="pg">${gOpts(g0)}</select></div><div><label>از تاریخ</label>${dateInput('pf',f)}</div><div><label>تا تاریخ</label>${dateInput('pt',t)}</div></div>
+ <table class="wk wkCompact"><tr class="pwkHead"><td></td><td>شروع</td><td>مدت</td><td colspan="2">استراحت ۱</td><td colspan="2">استراحت ۲</td><td colspan="2">استراحت ۳</td><td></td></tr>
+ ${DN.map((n,i)=>{const d=def(i);return `<tr><td class="pwkDay"><label title="${esc(n)}"><input type="checkbox" data-w="${i}" ${d.on?'checked':''}> ${DNS[i]}</label></td><td>${tin('ws'+i,d.s)}</td><td>${durInput('wl'+i,d.l)}</td>${[0,1,2].map(k=>`<td>${tin('ws'+i+'r'+k,rd(i,k).s)}</td><td>${durInput('wl'+i+'r'+k,rd(i,k).l)}</td>`).join('')}<td><button type="button" class="btn ic" data-cpr="${i}" title="کپی استراحت‌های این روز برای همه‌ی روزها">⇊</button></td></tr>`}).join('')}
+ </table>
+ <div class="fl"><div><label>شروع روز از ساعت<span class="hint">شیفت‌های بین دو روز</span></label>${tin('pss',0)}</div><div><label>تا ساعت (روز بعد)</label>${tin('pse',0)}</div></div>
+ <label class="toggle" style="margin-top:4px"><input type="checkbox" id="ov"> بازنویسی رکوردهای موجود</label>`,
+ async()=>{const r=await call('previewPattern',readPattern());return `<b>${fa(r.ins)}</b> رکورد جدید · <b>${fa(r.upd)}</b> بازنویسی · <b>${fa(r.skip)}</b> بدون تغییر.<br><small>روزهای غیرفعال به‌صورت «استراحت» ثبت می‌شوند و تعطیلات رسمی خودکار «تعطیل‌کاری» می‌شوند.</small>`},
+ async()=>{const r=await call('applyPattern',readPattern());await loadMonth();toast(`الگو اعمال شد: ${fa(r.ins)} جدید، ${fa(r.upd)} بازنویسی`,canUndo(r)?async()=>{await doUndo(r);await loadMonth()}:null)},'اعمال الگو',true);
+ dlg.onclick=e=>{const b=e.target.closest('[data-cpr]');if(!b)return;const i=b.dataset.cpr;
+  for(let j=0;j<7;j++){if(String(j)===i)continue;for(let k=0;k<3;k++){$('#ws'+j+'r'+k).value=$('#ws'+i+'r'+k).value;$('#wl'+j+'r'+k).value=$('#wl'+i+'r'+k).value}}
+  dlg.dispatchEvent(new Event('change'))}}
+function readPattern(){return{gid:+$('#pg').value,from:$('#pf').value.trim(),to:$('#pt').value.trim(),overwrite:$('#ov').checked,
+ week:DN.map((_,i)=>({on:$(`[data-w="${i}"]`).checked,start:t2m($('#ws'+i).value),len:t2dur($('#wl'+i).value),rx:[0,1,2].map(k=>{const l=t2dur($('#wl'+i+'r'+k).value);return{s:l>0?t2m($('#ws'+i+'r'+k).value):0,l}})})),
+ ss:t2m($('#pss').value),se:t2m($('#pse').value)}}
+function openCopy(){
+ const[f,t]=selRange();
+ openDlg(`<h3>کپی ساعات بین گروه‌های کاری</h3>
+ <div class="fl three"><div><label>گروه مبدأ</label><select id="cs">${gOpts(GROUPS[0].id)}</select></div><div><label>از تاریخ</label>${dateInput('cf',f)}</div><div><label>تا تاریخ</label>${dateInput('ct',t)}</div></div>
+ <div class="fl three"><div><label>گروه مقصد</label><select id="cd">${gOpts((GROUPS[1]||GROUPS[0]).id)}</select></div><div><label>شروع کپی از تاریخ</label>${dateInput('cdd',f)}</div><div><label>تعداد تکرار پشت‌سرهم</label><input type="text" id="cn" value="1"></div></div>`,
+ async()=>{const r=await call('previewCopy',readCopy());return `<b>${fa(r.ins)}</b> رکورد جدید در مقصد · <b>${fa(r.upd)}</b> رکورد موجود بازنویسی می‌شود.`},
+ async()=>{const r=await call('applyCopy',readCopy());await loadMonth();toast(`کپی انجام شد: ${fa(r.ins+r.upd)} رکورد`,canUndo(r)?async()=>{await doUndo(r);await loadMonth()}:null)},'کپی کن')}
+function readCopy(){
+ const src=+$('#cs').value,dst=+$('#cd').value,from=$('#cf').value.trim(),to=$('#ct').value.trim(),dest=$('#cdd').value.trim(),times=Math.max(1,parseInt($('#cn').value)||1);
+ if(!jalaliKeyRE.test(from)||!jalaliKeyRE.test(to)||!jalaliKeyRE.test(dest)||from>to)throw new Error('تاریخ‌های کپی معتبر نیستند');
+ if(src===dst){
+  if(dest<=to)throw new Error('برای تکرار در همان گروه، شروع مقصد باید بعد از پایان بازه‌ی مبدأ باشد.');
+ }
+ return{src,from,to,dst,dest,times}}
+function openDelete(){
+ const keys=[...sel].sort();if(!keys.length)return toast('ابتدا چند روز را انتخاب کنید');
+ openDlg(`<h3>حذف ساعات ${fa(keys.length)} روز انتخاب‌شده</h3><div class="fl">${GROUPS.map(g=>`<label class="grp" style="--g:${g.color}"><input type="checkbox" data-dg="${g.id}" ${vis.has(g.id)?'checked':''}><span class="dot"></span>${esc(g.name)}</label>`).join('')}</div>`,
+ async()=>{const r=await call('previewDelete',{gids:delG(),keys});return `<b>${fa(r.count)}</b> رکورد حذف می‌شود. (بعد از حذف، امکان «بازگردانی» نمایش داده می‌شود.)`},
+ async()=>{const r=await call('deleteKeys',{gids:delG(),keys});await loadMonth();clearSel();toast(`${fa(r.count)} رکورد حذف شد`,canUndo(r)?async()=>{await doUndo(r);await loadMonth()}:null)},'حذف کن');
+ $('#dgOk').classList.add('dng')}
+const delG=()=>$$('[data-dg]:checked').map(x=>+x.dataset.dg);
+$('#bPattern').onclick=$('#bkPattern').onclick=openPattern;
+$('#bCopy').onclick=$('#bkCopy').onclick=openCopy;
+$('#bkDel').onclick=openDelete;
+/* گزارش سریع روزهای یک گروه کاری: راست‌کلیک روی گروه (ستون کناری) یا روی ساعت یک روز در تقویم (جایگزین «چاپ تقویم کاری» فرم قدیمی) */
+const ctxm=document.createElement('div');ctxm.className='ctxm';ctxm.hidden=true;document.body.append(ctxm);
+const hideCtx=()=>{ctxm.hidden=true};
+addEventListener('click',hideCtx);addEventListener('blur',hideCtx);addEventListener('resize',hideCtx);addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx()});
+document.addEventListener('contextmenu',e=>{
+ if(dlg.open)return;
+ const ch=e.target.closest('.chip[data-g]'),gr=e.target.closest('#groups .grp'),gi=gr?gr.querySelector('[data-g]'):null;
+ const gid=ch?+ch.dataset.g:(gi?+gi.dataset.g:0);
+ if(!gid||!GM[gid])return;
+ e.preventDefault();
+ ctxm.innerHTML=`<button type="button" id="ctxRpt">گزارش سریع روزهای «${esc(GM[gid].name)}»</button>`;
+ ctxm.style.left=Math.max(4,Math.min(e.clientX,innerWidth-230))+'px';ctxm.style.top=Math.max(4,Math.min(e.clientY,innerHeight-60))+'px';ctxm.hidden=false;
+ $('#ctxRpt').onclick=ev=>{ev.stopPropagation();hideCtx();rptGid=gid;enterRangeView()}});
+$('#bTable').onclick=()=>document.body.classList.contains('range-mode')?leaveRangeView():enterRangeView();
+$('#rangeLoad').onclick=()=>loadRangeTable().catch(e=>{ $('#rangeInfo').textContent='خطا در دریافت بازه';$('#rangeWrap').innerHTML=`<div class="empty">${esc(e.message||e)}</div>`;toastErr(e)});
+$('#rangePrint').onclick=()=>print();
+
+/* ============ انتخابگر تاریخ شمسی (بدون کتابخانه، بر پایه‌ی jp/HOL همین صفحه) ============ */
+const DOWS1=['ش','ی','د','س','چ','پ','ج'];
+function jalaliToGregorian(y,m,d){
+ const base=new Date(Date.UTC(y+621,2,21,12));
+ let doy=0;for(let i=1;i<m;i++)doy+=i<=6?31:30;doy+=d-1;
+ const guess=new Date(base.getTime()+doy*DAY);
+ for(let off=-10;off<=10;off++){const c=new Date(guess.getTime()+off*DAY),p=jp(c);if(p.y===y&&p.m===m&&p.d===d)return c}
+ return guess}
+function jalaliDaysInMonth(y,m){
+ if(m<=6)return 31;if(m<=11)return 30;
+ const p=jp(jalaliToGregorian(y,12,30));return(p.y===y&&p.m===12&&p.d===30)?30:29}
+function dpkParse(v){const m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(String(v||'').trim());return m?{y:+m[1],m:+m[2],d:+m[3]}:null}
+const dpk=document.createElement('div');dpk.className='dpk';dpk.hidden=true;
+dpk.innerHTML=`<div class="dpkHead"><button type="button" data-d="1">‹</button><span class="dpkTitle"></span><button type="button" data-d="-1">›</button></div><div class="dpkBody"></div><div class="dpkFoot"><button type="button" class="btn ic" id="dpkToday">امروز</button></div>`;
+document.body.append(dpk);
+let dpkTarget=null,dpkView=null;
+function dpkRender(){
+ const first=jalaliToGregorian(dpkView.y,dpkView.m,1),lead=dowOf(first),days=jalaliDaysInMonth(dpkView.y,dpkView.m);
+ const tk=jkey(today),cur=dpkTarget?dpkParse(dpkTarget.value):null;
+ let g=`<div class="dpkDows">${DOWS1.map((n,i)=>`<span class="${i===6?'fri':''}">${n}</span>`).join('')}</div><div class="dpkGrid">`;
+ for(let i=0;i<lead;i++)g+='<span class="dpkPad"></span>';
+ for(let d=1;d<=days;d++){
+  const dt=new Date(first.getTime()+(d-1)*DAY),dw=dowOf(dt),key=dpkView.y+'/'+pad(dpkView.m)+'/'+pad(d);
+  const hol=HOL[pad(dpkView.m)+'/'+pad(d)]||null,isT=key===tk,isS=cur&&cur.y===dpkView.y&&cur.m===dpkView.m&&cur.d===d;
+  g+=`<span class="dpkDay ${dw===6?'fri':''} ${hol?'hol':''} ${isT?'today':''} ${isS?'sel':''}" data-k="${key}" title="${hol?esc(hol):''}">${fa(d)}</span>`}
+ g+='</div>';
+ $('.dpkBody',dpk).innerHTML=g;
+ $('.dpkTitle',dpk).textContent=MN[dpkView.m-1]+' '+fa(dpkView.y)}
+function dpkNav(delta){let m=dpkView.m+delta,y=dpkView.y;if(m<1){m=12;y--}else if(m>12){m=1;y++}dpkView={y,m};dpkRender()}
+function dpkClose(){dpk.hidden=true;dpkTarget=null}
+function dpkOpen(input){
+ dpkTarget=input;const v=dpkParse(input.value),t=jp(today);dpkView=v?{y:v.y,m:v.m}:{y:t.y,m:t.m};
+ (input.closest('dialog')||document.body).append(dpk);
+ dpkRender();dpk.hidden=false;
+ const r=input.getBoundingClientRect();
+ dpk.style.left=Math.max(4,r.left)+'px';dpk.style.top=(r.bottom+4)+'px';
+ requestAnimationFrame(()=>{
+  const w=dpk.offsetWidth,h=dpk.offsetHeight;let left=Math.max(4,Math.min(r.left,innerWidth-w-4));
+  let top=r.bottom+4;if(top+h>innerHeight-4)top=Math.max(4,r.top-h-4);
+  dpk.style.left=left+'px';dpk.style.top=top+'px'})}
+dpk.addEventListener('click',e=>{
+ const nav=e.target.closest('[data-d]');if(nav){dpkNav(+nav.dataset.d);return}
+ const day=e.target.closest('.dpkDay');if(day){dpkTarget.value=day.dataset.k;dpkTarget.dispatchEvent(new Event('input',{bubbles:true}));dpkTarget.dispatchEvent(new Event('change',{bubbles:true}));dpkClose();return}
+ if(e.target.closest('#dpkToday')){dpkTarget.value=jkey(today);dpkTarget.dispatchEvent(new Event('input',{bubbles:true}));dpkTarget.dispatchEvent(new Event('change',{bubbles:true}));dpkClose();return}});
+document.addEventListener('click',e=>{const b=e.target.closest('.dpkBtn');if(b){e.preventDefault();e.stopPropagation();const inp=document.getElementById(b.dataset.dp);if(inp)dpkOpen(inp)}});
+addEventListener('pointerdown',e=>{if(dpk.hidden)return;if(dpk.contains(e.target)||e.target.closest('.dpkBtn'))return;dpkClose()},true);
+dlg.addEventListener('cancel',e=>{if(!dpk.hidden){e.preventDefault();dpkClose()}});
+const dateInput=(id,v='')=>`<div class="dfield"><input type="text" id="${id}" value="${esc(v)}" autocomplete="off" inputmode="numeric" placeholder="yyyy/mm/dd"><button type="button" class="dpkBtn" data-dp="${id}" title="تقویم">📅</button></div>`;
+
+/* ============ کیبورد ============ */
+addEventListener('keydown',e=>{
+ if(dlg.open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='ArrowRight')go(-1);else if(e.key==='ArrowLeft')go(1);
+ else if(e.key==='t'||e.key==='T'||e.key==='ث'){$('#today').click()}
+ else if(e.key==='Escape')clearSel();
+ else if(e.key==='Delete'&&sel.size)openDelete()});
+(async()=>{
+ if(!HAS_WV)$('#busy').classList.remove('on');
+ if(HAS_WV){
+  try{await REAL.init();CAL.forEach(c=>{c.hol=null})}
+  catch(e){document.body.innerHTML='<div style="padding:40px;font:16px sans-serif;direction:rtl">خطا در بارگذاری اطلاعات اولیه: '+esc(e.message||e)+'</div>';return}}
+ try{await loadMonth()}catch(e){toastErr(e)}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Excel import</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px Shabnam,Tahoma,sans-serif;background:#f4f6f9;color:#1f2937}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#1e3a8a;color:#fff}
+header h1{margin:0;font-size:16px;flex:1}
+main{padding:12px 16px 40px}
+section{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:14px;color:#1e3a8a}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+button{font:inherit;padding:6px 14px;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:6px;cursor:pointer}
+button.alt{background:#fff;color:#2563eb}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=number]{font:inherit;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;max-width:100%}
+input[type=number]{width:80px}
+.scroll{overflow:auto;max-height:320px;border:1px solid #e2e8f0;border-radius:6px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #e2e8f0;padding:4px 7px;text-align:start;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+th{background:#eff6ff;position:sticky;top:0}
+tr.hdr td{background:#fef3c7;font-weight:bold}
+tr.skip td{color:#94a3b8}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#e2e8f0;margin-inline-end:4px}
+.tag.good{background:#dcfce7;color:#166534}.tag.warn{background:#fef3c7;color:#92400e}.tag.bad{background:#fee2e2;color:#991b1b}
+.note{padding:7px 10px;border-radius:6px;background:#eff6ff;margin-bottom:8px}
+.note.warn{background:#fef3c7}.note.bad{background:#fee2e2}
+.hidden{display:none}
+.chips label{display:inline-flex;gap:4px;align-items:center;border:1px solid #cbd5e1;border-radius:14px;padding:3px 10px}
+.ltr{direction:ltr;unicode-bidi:embed}
+#toast{position:fixed;bottom:14px;inset-inline-start:14px;max-width:70vw}
+#toast div{background:#111827;color:#fff;border-radius:6px;padding:8px 14px;margin-top:6px}
+#toast div.bad{background:#991b1b}
+details summary{cursor:pointer;color:#475569;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><span id="who"></span><button class="alt" id="lang"></button></header>
+<main>
+<section>
+  <h2 data-t="folder"></h2>
+  <div class="row"><button id="pickFolder" data-t="chooseFolder"></button><span id="folderPath" class="ltr"></span><span id="folderState"></span></div>
+</section>
+<section>
+  <h2 data-t="file"></h2>
+  <div class="row">
+    <button id="pickFile" data-t="chooseFile"></button><b id="fileName" class="ltr"></b>
+    <label><span data-t="sheet"></span> <select id="sheet" disabled></select></label>
+    <label><span data-t="headerRow"></span> <input type="number" id="headerRow" min="1" max="60" value="1" disabled></label>
+    <label><span data-t="dataRow"></span> <input type="number" id="dataRow" min="2" value="2" disabled></label>
+    <span id="fileInfo"></span>
+  </div>
+  <div id="known"></div>
+  <div class="scroll hidden" id="previewBox"><table id="preview"></table></div>
+</section>
+<section>
+  <h2 data-t="target"></h2>
+  <div class="row">
+    <label><span data-t="mode"></span> <select id="kind"></select></label>
+    <label><span data-t="headerTarget"></span> <input type="text" id="t0" list="targets" size="42" class="ltr"></label>
+    <label><input type="checkbox" id="hasDetail"> <span data-t="hasDetail"></span></label>
+    <label id="t1box" class="hidden"><span data-t="detailTarget"></span> <input type="text" id="t1" list="targets" size="42" class="ltr"></label>
+    <button class="alt" id="voucher" data-t="voucher"></button>
+  </div>
+  <datalist id="targets"></datalist>
+  <div class="note warn hidden" id="directWarn" data-t="directWarn"></div>
+</section>
+<section id="mapSection" class="hidden">
+  <h2 data-t="mapping"></h2>
+  <div class="row"><button class="alt" id="auto" data-t="auto"></button></div>
+  <div id="docBox" class="hidden">
+    <div class="row chips"><span data-t="docKey"></span><span id="docKey" class="row chips"></span></div>
+    <div class="row"><label><span data-t="binding"></span> <select id="binding" class="ltr"></select></label></div>
+  </div>
+  <div id="maps"></div>
+  <h2 data-t="checks"></h2>
+  <div id="issues"></div>
+</section>
+<section>
+  <h2 data-t="templates"></h2>
+  <div class="row">
+    <select id="tplList"></select><button class="alt" id="tplLoad" data-t="load"></button>
+    <input type="text" id="tplName" maxlength="80"><button id="tplSave" data-t="save"></button>
+  </div>
+  <div class="note" data-t="phaseNote"></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const STR={
+fa:{title:'ورود اطلاعات از اکسل',folder:'پوشه قالب‌ها (محلی یا شبکه)',chooseFolder:'انتخاب پوشه',noFolder:'پوشه‌ای انتخاب نشده است',folderOk:'آماده',folderBad:'پوشه در دسترس یا قابل نوشتن نیست',
+file:'فایل',chooseFile:'انتخاب فایل',sheet:'برگه',headerRow:'ردیف عنوان',dataRow:'اولین ردیف داده',rows:'ردیف',cols:'ستون',truncated:'فایل بزرگ است و کامل خوانده نشد',
+target:'مقصد',mode:'روش ثبت',modeProc:'رویه ثبت (IUD)',modeTable:'ثبت مستقیم در جدول',headerTarget:'مقصد (سرفصل)',detailTarget:'مقصد جزئیات',hasDetail:'سند دارای سرفصل و جزئیات',voucher:'سند حسابداری',
+directWarn:'ثبت مستقیم کنترل‌های رویه‌ها را دور می‌زند.',mapping:'تطبیق ستون‌ها',auto:'پیشنهاد خودکار',docKey:'ستون‌های شناسایی هر سند:',binding:'فیلد جزئیات که شماره سرفصل را می‌گیرد',
+field:'فیلد',type:'نوع',source:'منبع',value:'ستون / مقدار ثابت',state:'وضعیت',sample:'نمونه',none:'— بدون مقدار —',column:'ستون فایل',constant:'مقدار ثابت',system:'فیلدهای خودکار',converted:'صفر در رکوردهای وارد شده (خودکار)',
+required:'اجباری',lookup:'نیاز به جستجوی کد (مرحله ۲)',greg:'تاریخ میلادی؛ تبدیل لازم است',badDate:'تاریخ نامعتبر',notNum:'عدد نیست',notWhole:'عدد صحیح نیست',tooLong:'طولانی‌تر از حد مجاز',learned:'آموخته‌شده',guess:'پیشنهاد',
+checks:'بررسی تطبیق (بر اساس پیش‌نمایش)',noIssues:'مشکلی در پیش‌نمایش دیده نشد.',unused:'ستون‌های استفاده‌نشده: ',needDocKey:'ستون شناسایی سند انتخاب نشده است.',needBinding:'فیلد اتصال جزئیات به سرفصل انتخاب نشده است.',conflict:'مقدار سرفصل در یک سند یکسان نیست: ',
+templates:'قالب‌های تطبیق',load:'بارگذاری',save:'ذخیره قالب',saved:'قالب ذخیره شد',overwrite:'قالبی با این نام تغییر کرده یا وجود دارد. جایگزین شود؟',known:'چیدمان شناخته‌شده: ',apply:'اعمال',unmatched:'ستون‌هایی که پیدا نشدند: ',needFile:'ابتدا فایل را انتخاب کنید',needTarget:'ابتدا مقصد را انتخاب کنید',needName:'نام قالب را وارد کنید',unknownTarget:'مقصد پیدا نشد',
+phaseNote:'مرحله ۱: فقط خواندن فایل و تطبیق ستون‌ها. هیچ اطلاعاتی در پایگاه داده ثبت نمی‌شود.',manager:'مدیر'},
+en:{title:'Import from Excel',folder:'Templates folder (local or network)',chooseFolder:'Choose folder',noFolder:'No folder chosen',folderOk:'Ready',folderBad:'The folder is not reachable or not writable',
+file:'File',chooseFile:'Choose file',sheet:'Sheet',headerRow:'Header row',dataRow:'First data row',rows:'rows',cols:'columns',truncated:'Large file: not read completely',
+target:'Target',mode:'Write mode',modeProc:'IUD procedure',modeTable:'Direct table write',headerTarget:'Target (header)',detailTarget:'Detail target',hasDetail:'Header / detail document',voucher:'Accounting voucher',
+directWarn:'Direct writes bypass the checks inside the procedures.',mapping:'Column mapping',auto:'Suggest again',docKey:'Columns that identify a document:',binding:'Detail field that receives the header serial',
+field:'Field',type:'Type',source:'Source',value:'Column / constant',state:'State',sample:'Sample',none:'— no value —',column:'File column',constant:'Constant',system:'Automatic fields',converted:'0 on imported rows (automatic)',
+required:'required',lookup:'needs code lookup (phase 2)',greg:'Gregorian date: conversion needed',badDate:'invalid date',notNum:'not a number',notWhole:'not a whole number',tooLong:'longer than allowed',learned:'learned',guess:'suggested',
+checks:'Mapping checks (preview rows only)',noIssues:'No problem seen in the preview.',unused:'Unused columns: ',needDocKey:'No document key column is selected.',needBinding:'No detail field is bound to the header.',conflict:'Header value differs inside one document: ',
+templates:'Mapping templates',load:'Load',save:'Save template',saved:'Template saved',overwrite:'A template with this name exists or was changed. Replace it?',known:'Known layout: ',apply:'Apply',unmatched:'Columns not found: ',needFile:'Choose a file first',needTarget:'Choose a target first',needName:'Enter a template name',unknownTarget:'Target not found',
+phaseNote:'Phase 1: reads the file and maps columns only. Nothing is written to the database.',manager:'manager'}};
+const SYN={
+siaccvouchertype:['نوع سند','کد نوع سند','voucher type'],sipubsublocations:['شعبه','کد شعبه','محل','شرکت تابعه','sub location','branch'],siaccfinanceperiod:['دوره مالی','کد دوره مالی','finance period'],
+dat_vheddate:['تاریخ سند','تاریخ','voucher date','date'],des_vheddesc:['شرح سند','شرح سرفصل','voucher description'],num_vhedsubno:['شماره سند','شماره فرعی','voucher no','doc no'],num_vheddayno:['شماره روزانه','day no'],
+siacccodebook:['کد حساب','حساب','account','account code','acc code'],des_vdetdesc:['شرح','شرح ردیف','شرح آرتیکل','description'],dat_accvoucherdetdate:['تاریخ ردیف','تاریخ آرتیکل','row date'],
+num_vdetdebtamount:['بدهکار','مبلغ بدهکار','debit'],num_vdetcreditamount:['بستانکار','مبلغ بستانکار','credit'],sipubcostcenter1:['مرکز هزینه','کد مرکز هزینه','cost center'],sipubprojects1:['پروژه','کد پروژه','project'],
+sipubpersonsspec1:['شخص','کد شخص','کد تفصیلی','تفصیلی','person','person code'],sicntcontracts_hd:['قرارداد','شماره قرارداد','کد قرارداد','contract']};
+
+const $=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e[k]=attrs[k];else e.setAttribute(k,attrs[k]);}for(const c of kids){if(c!=null)e.append(c);}return e;}
+let lang='fa';try{lang=localStorage.getItem('xiLang')==='en'?'en':'fa';}catch(e){}
+const t=k=>STR[lang][k]||k;
+const S={ctx:null,sheet:null,targets:{procedures:[],tables:[]},sel:[null,null],aliases:{},templates:[],settings:{ok:false,folder:''},docKey:[],binding:'',tplVersion:{},seq:[0,0]};
+
+/* ---------- bridge ---------- */
+const host=(window.chrome&&window.chrome.webview)||window.__mockHost;
+let nextId=0;const pending=new Map();
+if(host)host.addEventListener('message',ev=>{const m=ev.data,p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.ok?p.res(m.data):p.rej(new Error(m.error));});
+function call(action,payload){return new Promise((res,rej)=>{if(!host){rej(new Error('no host'));return;}const id=++nextId;pending.set(id,{res,rej});host.postMessage({id,action,payload:payload||{}});});}
+function toast(msg,bad){const d=el('div',{class:bad?'bad':''},msg);$('toast').append(d);setTimeout(()=>d.remove(),bad?9000:3500);}
+const guard=fn=>async(...a)=>{try{await fn(...a);}catch(e){toast(e.message,true);}};
+
+/* ---------- text ---------- */
+function digits(s){return String(s).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);}
+function norm(s){return digits(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200f\u200e\s_\-.:()\/\\]+/g,'').toLowerCase();}
+function dice(a,b){if(a.length<2||b.length<2)return 0;const m=new Map();for(let i=0;i<a.length-1;i++){const g=a.substr(i,2);m.set(g,(m.get(g)||0)+1);}let n=0;for(let i=0;i<b.length-1;i++){const g=b.substr(i,2);if(m.get(g)>0){n++;m.set(g,m.get(g)-1);}}return 2*n/(a.length+b.length-2);}
+function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h.toString(16).padStart(8,'0');}
+function colLetter(i){let r='';i++;while(i>0){r=String.fromCharCode(65+(i-1)%26)+r;i=Math.floor((i-1)/26);}return r;}
+
+/* ---------- sheet ---------- */
+const hdrIndex=()=>Math.max(1,+$('headerRow').value||1)-1;
+const dataIndex=()=>Math.max(hdrIndex()+1,(+$('dataRow').value||1)-1);
+function headers(){if(!S.sheet)return[];const r=S.sheet.rows[hdrIndex()]||[];return Array.from({length:S.sheet.colCount},(_,i)=>(r[i]||'').trim()||colLetter(i));}
+const fingerprint=()=>S.sheet?fnv(headers().map(norm).join('|')):'';
+const dataRows=()=>S.sheet?S.sheet.rows.slice(dataIndex()).filter(r=>r.some(v=>v!=='')):[];
+function samples(c){return dataRows().map(r=>r[c]||'').filter(v=>v!=='');}
+
+function renderPreview(){
+  const tb=$('preview');tb.textContent='';$('previewBox').classList.toggle('hidden',!S.sheet);if(!S.sheet)return;
+  const head=el('tr',{},el('th',{},'#'));for(let c=0;c<S.sheet.colCount;c++)head.append(el('th',{},colLetter(c)));tb.append(head);
+  S.sheet.rows.forEach((r,i)=>{const tr=el('tr',{class:i===hdrIndex()?'hdr':(i<dataIndex()?'skip':''),title:t('headerRow'),onclick:()=>{$('headerRow').value=i+1;$('dataRow').value=i+2;layoutChanged();}},el('td',{},String(i+1)));r.forEach(v=>tr.append(el('td',{},v)));tb.append(tr);});
+}
+function guessHeader(rows){let best=0,n=-1;rows.slice(0,15).forEach((r,i)=>{const k=r.filter(v=>v!==''&&isNaN(+digits(v))).length;if(k>n){n=k;best=i;}});return best;}
+async function openSheet(index){
+  const d=await call('openSheet',{sheet:index});S.sheet=d;
+  const sel=$('sheet');sel.textContent='';d.sheets.forEach((n,i)=>sel.append(el('option',{value:i},n)));sel.value=d.sheet;
+  const h=guessHeader(d.rows);$('headerRow').value=h+1;$('dataRow').value=h+2;
+  for(const id of ['sheet','headerRow','dataRow'])$(id).disabled=false;
+  $('fileName').textContent=d.fileName;fileInfo();layoutChanged();
+}
+function fileInfo(){const d=S.sheet;$('fileInfo').textContent='';if(!d)return;$('fileInfo').append(el('span',{class:'tag'},d.totalRows+' '+t('rows')),el('span',{class:'tag'},d.colCount+' '+t('cols')));if(d.truncated)$('fileInfo').append(el('span',{class:'tag bad'},t('truncated')));}
+function layoutChanged(){S.docKey=[];S.sel.forEach(x=>{if(x)autoMap(x);});renderPreview();renderMapping();renderKnown();}
+
+/* ---------- targets ---------- */
+function fillTargets(){
+  const k=$('kind');const cur=k.value;k.textContent='';k.append(el('option',{value:'procedure'},t('modeProc')));
+  if(S.ctx&&S.ctx.isManager)k.append(el('option',{value:'table'},t('modeTable')));k.value=cur||'procedure';
+  const dl=$('targets');dl.textContent='';(k.value==='table'?S.targets.tables:S.targets.procedures).forEach(n=>dl.append(el('option',{value:n})));
+  $('directWarn').classList.toggle('hidden',k.value!=='table');
+}
+async function chooseTarget(i){
+  const name=$('t'+i).value.trim(),kind=$('kind').value,seq=++S.seq[i];
+  if(!name){S.sel[i]=null;renderMapping();return;}
+  const list=kind==='table'?S.targets.tables:S.targets.procedures;
+  const real=list.find(n=>n.toLowerCase()===name.toLowerCase());
+  if(!real){S.sel[i]=null;renderMapping();toast(t('unknownTarget'),true);return;}
+  const d=await call('describeTarget',{kind,name:real});if(seq!==S.seq[i])return;
+  d.map={};S.sel[i]=d;$('t'+i).value=real;autoMap(d);if($('hasDetail').checked&&S.sel[0]&&S.sel[1])defaultBinding();renderMapping();
+}
+function defaultBinding(){
+  const h=S.sel[0],d=S.sel[1];S.binding='';if(!h||!d)return;
+  const key=h.fields.find(f=>f.role==='key');
+  const want=(key?key.name:'Si'+h.name.replace(/^Tss_/i,'')).toLowerCase();
+  const hit=d.fields.find(f=>f.role==='field'&&f.name.toLowerCase()===want);if(hit){S.binding=hit.name;delete d.map[hit.name];}
+}
+
+/* ---------- mapping ---------- */
+const isNumType=f=>/int|numeric|decimal|money|float|real/i.test(f.type);
+function looksDate(v){return /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/.test(digits(v).trim());}
+function toNumber(v){let s=digits(v).trim().replace(/[,٬\s]/g,'').replace(/٫/g,'.');if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1);return s===''?NaN:Number(s);}
+function score(target,f,head,col){
+  const h=norm(head);if(!h)return[0,''];const al=S.aliases[target.name+'.'+f.name]||[];
+  if(al.includes(h))return[1+al.indexOf(h)/1000,'learned'];
+  let best=0;const syn=(SYN[f.name.toLowerCase()]||[]).map(norm);
+  const core=norm(f.name.replace(/^(Si|Cod|Des|Num|Dat|Mon|Sta)_?/,'').replace(/^(Pub|Acc|Cnt)/,''));
+  for(const w of syn){if(h===w)best=Math.max(best,.95);else if(w.length>3&&h.length>3&&(h.includes(w)||w.includes(h)))best=Math.max(best,.7*Math.min(h.length,w.length)/Math.max(h.length,w.length)+.2);}
+  if(h===norm(f.name))best=Math.max(best,.97);else if(h===core)best=Math.max(best,.85);else best=Math.max(best,.75*dice(h,core));
+  const smp=samples(col).slice(0,20);
+  if(best>0&&smp.length){if(/^Dat_/i.test(f.name)&&!smp.every(looksDate))best-=.4;if(isNumType(f)&&/^(Num|Mon)_/i.test(f.name)&&smp.some(v=>isNaN(toNumber(v))))best-=.4;}
+  return[best,'guess'];
+}
+function autoMap(target){
+  target.map={};if(!S.sheet)return;const hs=headers(),all=[];
+  target.fields.filter(f=>f.role==='field'&&!(target===S.sel[1]&&f.name===S.binding)&&!/^Sta_IsConverted(Hd|Dt)$/i.test(f.name)).forEach(f=>hs.forEach((h,c)=>{const[s,why]=score(target,f,h,c);if(s>=.55)all.push({f:f.name,c,s,why});}));
+  all.sort((a,b)=>b.s-a.s);const used=new Set();
+  for(const m of all)if(!target.map[m.f]&&!used.has(m.c)){target.map[m.f]={source:'column',column:m.c,why:m.why,conf:Math.min(1,m.s)};used.add(m.c);}
+}
+function fieldIssues(f,m){
+  const out=[];if(!m||m.source==='none'){if(f.required)out.push(['bad','required']);return out;}
+  if(m.source==='constant'&&!m.constant){if(f.required)out.push(['bad','required']);return out;}
+  const vals=m.source==='column'?samples(m.column):[m.constant];
+  if(m.source==='column'&&/^Si/.test(f.name)&&isNumType(f))out.push(['warn','lookup']);
+  else if(/^Dat_/i.test(f.name)){if(vals.some(v=>!looksDate(v)))out.push(['bad','badDate']);else if(vals.some(v=>+digits(v).slice(0,4)>1700))out.push(['warn','greg']);}
+  else if(isNumType(f)){if(vals.some(v=>isNaN(toNumber(v))))out.push(['bad','notNum']);else if(!f.scale&&!/float|real|money/i.test(f.type)&&vals.some(v=>!Number.isInteger(toNumber(v))))out.push(['bad','notWhole']);}
+  else if(f.maxLength>0&&/char/i.test(f.type)&&vals.some(v=>v.length>f.maxLength))out.push(['bad','tooLong']);
+  return out;
+}
+const typeText=f=>f.type+(/char|binary/i.test(f.type)?'('+(f.maxLength<0?'max':f.maxLength)+')':/numeric|decimal/i.test(f.type)?'('+f.precision+','+f.scale+')':'');
+const mappable=(f,i)=>f.role==='field'&&!(i===1&&f.name===S.binding)&&!/^Sta_IsConverted(Hd|Dt)$/i.test(f.name);
+function mapTable(target,i){
+  const box=el('div',{},el('h2',{class:'ltr'},target.name));
+  const tb=el('table',{},el('tr',{},...['field','type','source','value','state','sample'].map(k=>el('th',{},t(k)))));
+  const hs=headers(),auto=[];
+  for(const f of target.fields){
+    if(!mappable(f,i)){
+      if(/^Sta_IsConverted(Hd|Dt)$/i.test(f.name))auto.push(f.name+' = '+t('converted'));
+      else if(i===1&&f.name===S.binding)auto.push(f.name+' = '+(S.sel[0]?S.sel[0].name:''));
+      else auto.push(f.name);
+      continue;}
+    const m=target.map[f.name]||{source:'none'};
+    const src=el('select',{'data-field':f.name,onchange:e=>{const v=e.target.value;if(v==='none')delete target.map[f.name];else target.map[f.name]={source:v,column:0,constant:''};renderMapping();}},...['none','column','constant'].map(v=>el('option',{value:v},t(v))));src.value=m.source;
+    let val=null;
+    if(m.source==='column'){val=el('select',{onchange:e=>{target.map[f.name]={source:'column',column:+e.target.value};renderMapping();}},...hs.map((h,c)=>el('option',{value:c},colLetter(c)+' : '+h)));val.value=m.column;}
+    if(m.source==='constant'){val=el('input',{type:'text',onchange:e=>{m.constant=e.target.value;renderMapping();}});val.value=m.constant||'';}
+    const state=el('td',{});if(m.why)state.append(el('span',{class:'tag good'},t(m.why)+' '+Math.round(m.conf*100)+'%'));
+    fieldIssues(f,m).forEach(([c,k])=>state.append(el('span',{class:'tag '+c},t(k))));
+    tb.append(el('tr',{},el('td',{class:'ltr'},f.name),el('td',{class:'ltr'},typeText(f)),el('td',{},src),el('td',{},val),state,el('td',{},m.source==='column'?samples(m.column).slice(0,3).join(' | '):'')));
+  }
+  /* the voucher tables carry converted flags that the procedures do not take */
+  const flag={tss_accuntvoucher_hdiudstp:'Sta_IsConvertedHd',tss_accuntvoucher_dtiudstp:'Sta_IsConvertedDt'}[target.name.toLowerCase()];
+  if(flag)auto.push(flag+' = '+t('converted'));
+  box.append(el('div',{class:'scroll'},tb),el('details',{},el('summary',{},t('system')),el('div',{class:'ltr'},auto.join(', '))));
+  return box;
+}
+function activeTargets(){return($('hasDetail').checked?[0,1]:[0]).filter(i=>S.sel[i]).map(i=>[S.sel[i],i]);}
+function renderMapping(){
+  const act=activeTargets(),box=$('maps');box.textContent='';
+  $('mapSection').classList.toggle('hidden',!act.length||!S.sheet);if(!act.length||!S.sheet)return;
+  const two=$('hasDetail').checked;$('docBox').classList.toggle('hidden',!two);
+  if(two){
+    const dk=$('docKey');dk.textContent='';headers().forEach((h,c)=>{const cb=el('input',{type:'checkbox',onchange:e=>{S.docKey=e.target.checked?[...S.docKey,c]:S.docKey.filter(x=>x!==c);renderIssues();}});cb.checked=S.docKey.includes(c);dk.append(el('label',{},cb,h));});
+    const b=$('binding');b.textContent='';b.append(el('option',{value:''},'—'));if(S.sel[1])S.sel[1].fields.filter(f=>f.role==='field').forEach(f=>b.append(el('option',{value:f.name},f.name)));b.value=S.binding;
+  }
+  act.forEach(([x,i])=>box.append(mapTable(x,i)));renderIssues();
+}
+function renderIssues(){
+  const out=[],used=new Set($('hasDetail').checked?S.docKey:[]);
+  activeTargets().forEach(([x,i])=>x.fields.filter(f=>mappable(f,i)).forEach(f=>{const m=x.map[f.name];if(m&&m.source==='column')used.add(m.column);fieldIssues(f,m).forEach(([c,k])=>out.push([c,x.name+'.'+f.name+' : '+t(k)]));}));
+  if($('hasDetail').checked){
+    if(!S.docKey.length)out.push(['bad',t('needDocKey')]);if(!S.binding)out.push(['bad',t('needBinding')]);
+    const h=S.sel[0];if(h&&S.docKey.length){const cols=Object.values(h.map).filter(m=>m.source==='column').map(m=>m.column),first=new Map(),bad=new Set();
+      for(const r of dataRows()){const key=S.docKey.map(c=>r[c]).join('\u0001');if(!first.has(key))first.set(key,r);else cols.forEach(c=>{if(first.get(key)[c]!==r[c])bad.add(headers()[c]);});}
+      if(bad.size)out.push(['bad',t('conflict')+[...bad].join('، ')]);}
+  }
+  const un=headers().filter((h,c)=>!used.has(c));if(un.length)out.push(['',t('unused')+un.join('، ')]);
+  const box=$('issues');box.textContent='';if(!out.length)box.append(el('div',{class:'note'},t('noIssues')));
+  out.forEach(([c,m])=>box.append(el('div',{class:'note '+c},m)));
+}
+
+/* ---------- settings and templates ---------- */
+function renderSettings(){const s=S.settings;$('folderPath').textContent=s.folder||t('noFolder');const st=$('folderState');st.textContent='';if(s.folder)st.append(el('span',{class:'tag '+(s.ok?'good':'bad')},t(s.ok?'folderOk':'folderBad')));$('tplSave').disabled=$('tplLoad').disabled=!s.ok;}
+async function refreshStore(){
+  S.templates=[];S.aliases={};
+  if(S.settings.ok){S.templates=(await call('listTemplates')).templates;S.aliases=(await call('getAliases')).aliases||{};}
+  const l=$('tplList');l.textContent='';S.templates.forEach(x=>l.append(el('option',{value:x.file},x.name+'  ('+x.savedAt+')')));renderKnown();
+}
+function renderKnown(){
+  const box=$('known');box.textContent='';const fp=fingerprint();if(!fp)return;
+  S.templates.filter(x=>x.fingerprint===fp).forEach(x=>box.append(el('div',{class:'note'},t('known')+x.name+' ',el('button',{onclick:guard(()=>loadTemplate(x.file))},t('apply')))));
+}
+function buildTemplate(){
+  const hs=headers(),two=$('hasDetail').checked;
+  return{fingerprint:fingerprint(),headers:hs,sheetName:S.sheet.sheets[S.sheet.sheet]||'',headerRow:hdrIndex()+1,dataRow:dataIndex()+1,
+    targets:activeTargets().map(([x,i])=>({role:i?'detail':'header',kind:x.kind,name:x.name,fields:Object.entries(x.map).map(([field,m])=>m.source==='column'?{field,source:'column',header:hs[m.column],column:m.column}:{field,source:'constant',constant:m.constant||''})})),
+    documentKey:two?S.docKey.map(c=>({header:hs[c],column:c})):[],headerBinding:two?S.binding:''};
+}
+async function saveTemplate(){
+  if(!S.sheet)throw new Error(t('needFile'));if(!activeTargets().length)throw new Error(t('needTarget'));
+  const name=$('tplName').value.trim();if(!name)throw new Error(t('needName'));
+  const tpl=buildTemplate();const ver=S.tplVersion[name]||0;let res;
+  try{res=await call('saveTemplate',{name,expectedVersion:ver,template:tpl});}
+  catch(e){if(e.message!=='TEMPLATE_CHANGED')throw e;if(!confirm(t('overwrite')))return;await refreshStore();
+    const old=S.templates.find(x=>x.file.toLowerCase()===(name+'.xmap.json').toLowerCase());res=await call('saveTemplate',{name,expectedVersion:old?old.version:0,template:tpl});}
+  S.tplVersion[name]=res.version;
+  const add=[];tpl.targets.forEach(g=>g.fields.filter(f=>f.source==='column').forEach(f=>add.push({field:g.name+'.'+f.field,header:norm(f.header)})));
+  if(add.length)await call('saveAliases',{add});
+  await refreshStore();toast(t('saved'));
+}
+async function loadTemplate(file){
+  if(!S.sheet)throw new Error(t('needFile'));if(!file)return;
+  const d=await call('loadTemplate',{file});const missing=[];
+  $('headerRow').value=d.headerRow||1;$('dataRow').value=d.dataRow||2;
+  const hs=headers(),find=x=>{let i=hs.findIndex(h=>norm(h)===norm(x.header));if(i<0&&d.fingerprint===fingerprint())i=x.column;if(i<0||i>=hs.length){missing.push(x.header);return-1;}return i;};
+  const g=d.targets||[];$('kind').value='procedure';fillTargets();if(g[0]&&g[0].kind==='table'&&S.ctx.isManager){$('kind').value='table';fillTargets();}
+  $('hasDetail').checked=g.length>1;$('t1box').classList.toggle('hidden',g.length<2);S.sel=[null,null];S.binding='';$('t0').value=$('t1').value='';
+  for(const x of g){const i=x.role==='detail'?1:0;$('t'+i).value=x.name;await chooseTarget(i);}
+  S.binding=d.headerBinding||'';
+  for(const x of g){const s=S.sel[x.role==='detail'?1:0];if(!s)continue;s.map={};
+    for(const f of x.fields){if(!s.fields.some(y=>y.name===f.field&&y.role==='field'))continue;
+      if(f.source==='constant')s.map[f.field]={source:'constant',constant:f.constant};else{const c=find(f);if(c>=0)s.map[f.field]={source:'column',column:c};}}}
+  S.docKey=(d.documentKey||[]).map(find).filter(c=>c>=0);
+  S.tplVersion[d.name]=d.version;$('tplName').value=d.name;renderPreview();renderMapping();
+  if(missing.length)toast(t('unmatched')+missing.join('، '),true);
+}
+
+/* ---------- start ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=lang==='fa'?'English':'فارسی';
+  $('who').textContent=S.ctx&&S.ctx.isManager?t('manager'):'';fillTargets();renderSettings();fileInfo();renderPreview();renderMapping();renderKnown();
+}
+$('lang').onclick=()=>{lang=lang==='fa'?'en':'fa';try{localStorage.setItem('xiLang',lang);}catch(e){}applyLang();};
+$('pickFolder').onclick=guard(async()=>{S.settings=await call('pickFolder');renderSettings();await refreshStore();});
+$('pickFile').onclick=guard(async()=>{const r=await call('pickFile');if(r.picked){S.sheet=null;$('fileName').textContent=r.fileName;fileInfo();renderPreview();renderMapping();renderKnown();await openSheet(0);}});
+$('sheet').onchange=guard(e=>openSheet(+e.target.value));
+$('headerRow').onchange=()=>{$('dataRow').value=hdrIndex()+2;layoutChanged();};
+$('dataRow').onchange=layoutChanged;
+$('kind').onchange=()=>{S.sel=[null,null];S.binding='';$('t0').value=$('t1').value='';fillTargets();renderMapping();};
+$('t0').onchange=guard(()=>chooseTarget(0));$('t1').onchange=guard(()=>chooseTarget(1));
+$('hasDetail').onchange=e=>{$('t1box').classList.toggle('hidden',!e.target.checked);if(e.target.checked)defaultBinding();else{S.binding='';S.docKey=[];if(S.sel[0])autoMap(S.sel[0]);}renderMapping();};
+$('voucher').onclick=guard(async()=>{$('kind').value='procedure';fillTargets();$('hasDetail').checked=true;$('t1box').classList.remove('hidden');S.sel=[null,null];S.binding='';$('t0').value='Tss_AccUntVoucher_HdIudStp';$('t1').value='Tss_AccUntVoucher_DtIudStp';await chooseTarget(0);await chooseTarget(1);});
+$('binding').onchange=e=>{S.binding=e.target.value;if(S.sel[1])delete S.sel[1].map[S.binding];renderMapping();};
+$('auto').onclick=()=>{activeTargets().forEach(([x])=>autoMap(x));renderMapping();};
+$('tplSave').onclick=guard(saveTemplate);$('tplLoad').onclick=guard(()=>loadTemplate($('tplList').value));
+applyLang();
+guard(async()=>{S.ctx=await call('getContext');applyLang();S.settings=await call('getSettings');renderSettings();await refreshStore();S.targets=await call('listTargets');fillTargets();})();
+</script>
+</body>
+</html>

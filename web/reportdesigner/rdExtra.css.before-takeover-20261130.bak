@@ -1,0 +1,20 @@
+/* Report Designer - styles of the conditions panel and the test run tab (Phase 3) */
+.cd-ops{display:flex;flex-wrap:wrap;gap:4px 10px}
+.cd-op{display:flex;gap:4px;align-items:center;white-space:nowrap;color:var(--ink)}
+.rn-h{margin:10px 0 6px;font-size:13px;color:var(--acc)}
+.rn-form{display:grid;gap:8px;max-width:760px}
+.rn-cond{display:grid;grid-template-columns:200px 1fr;gap:6px 12px;align-items:center}
+.rn-cond>label{color:var(--mute)}
+.rn-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rn-in input{min-width:140px}
+.rn-op{color:var(--mute)}
+.rn-grid{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.rn-grid th{position:sticky;top:0;background:var(--panel)}
+.mute{color:var(--mute)}
+
+/* Report Designer - paper preview (Phase 4a). The paper is always white with dark text,
+   whatever the page theme is, so the preview looks like the printout. */
+.rp-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:8px;max-height:75vh;overflow:auto}
+.rp-page{position:relative;flex:none;background:#fff;color:#000;box-shadow:0 1px 6px rgba(0,0,0,.35);font-family:Shabnam,Tahoma,"Segoe UI",sans-serif}
+.rp-area{position:absolute}
+.rp-band{position:absolute;left:0;right:0}

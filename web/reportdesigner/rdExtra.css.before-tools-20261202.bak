@@ -1,0 +1,66 @@
+/* Report Designer - styles of the conditions panel and the test run tab (Phase 3) */
+.cd-ops{display:flex;flex-wrap:wrap;gap:4px 10px}
+.cd-op{display:flex;gap:4px;align-items:center;white-space:nowrap;color:var(--ink)}
+.rn-h{margin:10px 0 6px;font-size:13px;color:var(--acc)}
+.rn-form{display:grid;gap:8px;max-width:760px}
+.rn-cond{display:grid;grid-template-columns:200px 1fr;gap:6px 12px;align-items:center}
+.rn-cond>label{color:var(--mute)}
+.rn-in{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rn-in input{min-width:140px}
+.rn-op{color:var(--mute)}
+.rn-grid{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.rn-grid th{position:sticky;top:0;background:var(--panel)}
+.mute{color:var(--mute)}
+
+/* Report Designer - paper preview (Phase 4a). The paper is always white with dark text,
+   whatever the page theme is, so the preview looks like the printout. */
+.rp-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:8px;max-height:75vh;overflow:auto}
+.rp-page{position:relative;flex:none;background:#fff;color:#000;box-shadow:0 1px 6px rgba(0,0,0,.35);font-family:Shabnam,Tahoma,"Segoe UI",sans-serif}
+.rp-area{position:absolute}
+.rp-band{position:absolute;left:0;right:0}
+.rp-bg{position:absolute;pointer-events:none;display:block}
+
+/* Report Designer - totals and expressions (aggregate.js, expr.js, exprEditor.js) */
+.ex-body{min-width:560px;max-width:720px}
+.ex-txt{width:100%;direction:ltr;font-family:Consolas,monospace;font-size:12px;margin:6px 0 4px}
+.ex-status{margin:4px 0;font-size:12px}
+.ex-status.ok{color:var(--ok)}
+.ex-status.bad{color:var(--bad)}
+.ex-res{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.ex-res.mute{color:var(--mute)}
+
+/* Report Designer - chart manager (chartPanel.js) */
+.cp-list{min-width:460px;max-width:640px;max-height:55vh;overflow:auto}
+.cp-row{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}
+.cp-nm{flex:1;min-width:0}
+.cp-form{min-width:460px;max-width:640px}
+
+/* Report Designer - printing (Phase 5c). Only the paper pages are printed, at the
+   report's own paper size; the pages are moved into #rnPrintClone by previewPanel.js. */
+body.rp-print #rnPrintClone{display:none}
+@media print{
+  html,body{height:auto;background:#fff}
+  body.rp-print>header,body.rp-print>nav,body.rp-print>main{display:none!important}
+  body.rp-print #rnPrintClone{display:block!important;margin:0;padding:0;background:#fff}
+  #rnPrintClone .rp-page{box-shadow:none;flex:none;margin:0;break-after:page;page-break-after:always}
+  #rnPrintClone .rp-page:last-child{break-after:auto;page-break-after:auto}
+  .rp-page,.rp-page *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* Report Designer - developer self test (#selftest): a small fixed report panel */
+.st-box{position:fixed;bottom:12px;left:12px;right:12px;max-height:55vh;overflow:auto;background:var(--panel);border:2px solid var(--acc);border-radius:10px;padding:10px 12px;z-index:99;font-size:12px}
+.st-box h3{margin:0 0 6px;font-size:13px}
+.st-line{font-family:Consolas,monospace;direction:ltr;white-space:pre-wrap}
+.st-line.pass{color:var(--ok)}
+.st-line.fail{color:var(--bad);font-weight:bold}
+
+/* Report Designer - query builder and expert SQL (queryPanel.js) */
+.qb-body{min-width:640px;max-width:860px;max-height:70vh;overflow:auto}
+.qb-root{min-width:480px}
+.qb-rels,.qb-cols{max-height:220px;overflow:auto;margin:2px 0 6px}
+.qb-rel,.qb-col{display:flex;gap:6px;align-items:center;padding:2px 0;border-bottom:1px dotted var(--line)}
+.qb-rel .cn,.qb-col .cn{flex:1;min-width:0;direction:ltr;unicode-bidi:embed;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qb-sec{margin:8px 0 2px;color:var(--mute);font-size:12px}
+.qb-col select{max-width:120px}
+.qb-sql{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;white-space:pre-wrap;direction:ltr;text-align:left;max-height:170px;overflow:auto;margin:0 0 8px}
+.qb-sqledit{width:100%;direction:ltr;font-family:Consolas,monospace;font-size:12px;margin:6px 0}

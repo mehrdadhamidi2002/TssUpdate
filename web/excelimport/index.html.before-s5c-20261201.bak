@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Excel import</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px Shabnam,Tahoma,sans-serif;background:#f4f6f9;color:#1f2937}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#1e3a8a;color:#fff}
+header h1{margin:0;font-size:16px;flex:1}
+main{padding:12px 16px 40px}
+section{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:14px;color:#1e3a8a}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+button{font:inherit;padding:6px 14px;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:6px;cursor:pointer}
+button.alt{background:#fff;color:#2563eb}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=number]{font:inherit;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;max-width:100%}
+input[type=number]{width:80px}
+.scroll{overflow:auto;max-height:320px;border:1px solid #e2e8f0;border-radius:6px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #e2e8f0;padding:4px 7px;text-align:start;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+th{background:#eff6ff;position:sticky;top:0}
+tr.hdr td{background:#fef3c7;font-weight:bold}
+tr.skip td{color:#94a3b8}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#e2e8f0;margin-inline-end:4px}
+.tag.good{background:#dcfce7;color:#166534}.tag.warn{background:#fef3c7;color:#92400e}.tag.bad{background:#fee2e2;color:#991b1b}
+.note{padding:7px 10px;border-radius:6px;background:#eff6ff;margin-bottom:8px}
+.note.warn{background:#fef3c7}.note.bad{background:#fee2e2}
+.hidden{display:none}
+.chips label{display:inline-flex;gap:4px;align-items:center;border:1px solid #cbd5e1;border-radius:14px;padding:3px 10px}
+.ltr{direction:ltr;unicode-bidi:embed}
+#toast{position:fixed;bottom:14px;inset-inline-start:14px;max-width:70vw}
+#toast div{background:#111827;color:#fff;border-radius:6px;padding:8px 14px;margin-top:6px}
+#toast div.bad{background:#991b1b}
+details summary{cursor:pointer;color:#475569;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1 data-t="title"></h1><span id="who"></span><button class="alt" id="lang"></button></header>
+<main>
+<section>
+  <h2 data-t="folder"></h2>
+  <div class="row"><button id="pickFolder" data-t="chooseFolder"></button><span id="folderPath" class="ltr"></span><span id="folderState"></span></div>
+</section>
+<section>
+  <h2 data-t="file"></h2>
+  <div class="row">
+    <button id="pickFile" data-t="chooseFile"></button><b id="fileName" class="ltr"></b>
+    <label><span data-t="sheet"></span> <select id="sheet" disabled></select></label>
+    <label><span data-t="headerRow"></span> <input type="number" id="headerRow" min="1" max="60" value="1" disabled></label>
+    <label><span data-t="dataRow"></span> <input type="number" id="dataRow" min="2" value="2" disabled></label>
+    <span id="fileInfo"></span>
+  </div>
+  <div id="known"></div>
+  <div class="scroll hidden" id="previewBox"><table id="preview"></table></div>
+</section>
+<section>
+  <h2 data-t="target"></h2>
+  <div class="row">
+    <label><span data-t="mode"></span> <select id="kind"></select></label>
+    <label><span data-t="headerTarget"></span> <input type="text" id="t0" list="targets" size="42" class="ltr"></label>
+    <label><input type="checkbox" id="hasDetail"> <span data-t="hasDetail"></span></label>
+    <label id="t1box" class="hidden"><span data-t="detailTarget"></span> <input type="text" id="t1" list="targets" size="42" class="ltr"></label>
+    <button class="alt" id="voucher" data-t="voucher"></button>
+  </div>
+  <datalist id="targets"></datalist>
+  <div class="note warn hidden" id="directWarn" data-t="directWarn"></div>
+</section>
+<section id="mapSection" class="hidden">
+  <h2 data-t="mapping"></h2>
+  <div class="row"><button class="alt" id="auto" data-t="auto"></button></div>
+  <div id="docBox" class="hidden">
+    <div class="row"><label><input type="checkbox" id="perRow"> <span data-t="perRow"></span></label></div>
+    <div class="row"><label><input type="checkbox" id="existHdr"> <span data-t="existHdr"></span></label> <button class="alt" id="existPick" data-t="existPick"></button> <span id="existLbl" class="note"></span></div>
+    <div class="row chips" id="docKeyRow"><span data-t="docKey"></span><span id="docKey" class="row chips"></span></div>
+    <div class="row"><label><span data-t="binding"></span> <select id="binding" class="ltr"></select></label></div>
+  </div>
+  <div id="maps"></div>
+  <h2 data-t="checks"></h2>
+  <div id="issues"></div>
+</section>
+<section id="runSection" class="hidden">
+  <h2 data-t="run"></h2>
+  <div class="note warn" id="runNote"></div>
+  <div class="row">
+    <label><input type="checkbox" id="stopOnError"> <span data-t="stopOnError"></span></label>
+    <button class="alt" id="runCheck" data-t="check"></button>
+    <button id="runImport" data-t="import"></button>
+    <button class="alt hidden" id="runCancel" data-t="cancel"></button>
+    <span id="runProgress"></span>
+  </div>
+  <div id="runResult"></div>
+</section>
+<section>
+  <h2 data-t="templates"></h2>
+  <div class="row">
+    <select id="tplList"></select><button class="alt" id="tplLoad" data-t="load"></button>
+    <input type="text" id="tplName" maxlength="80"><button id="tplSave" data-t="save"></button>
+  </div>
+  <div class="note" data-t="phaseNote"></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+const STR={
+fa:{title:'ورود اطلاعات از اکسل',folder:'پوشه قالب‌ها (محلی یا شبکه)',chooseFolder:'انتخاب پوشه',noFolder:'پوشه‌ای انتخاب نشده است',folderOk:'آماده',folderBad:'پوشه در دسترس یا قابل نوشتن نیست',
+file:'فایل',chooseFile:'انتخاب فایل',sheet:'برگه',headerRow:'ردیف عنوان',dataRow:'اولین ردیف داده',rows:'ردیف',cols:'ستون',truncated:'فایل بزرگ است و کامل خوانده نشد',
+target:'مقصد',mode:'روش ثبت',modeProc:'رویه ثبت (IUD)',modeTable:'ثبت مستقیم در جدول',headerTarget:'مقصد (سرفصل)',detailTarget:'مقصد جزئیات',hasDetail:'سند دارای سرفصل و جزئیات',voucher:'سند حسابداری',
+directWarn:'ثبت مستقیم کنترل‌های رویه‌ها را دور می‌زند.',mapping:'تطبیق ستون‌ها',auto:'پیشنهاد خودکار',docKey:'ستون‌های شناسایی هر سند:',binding:'فیلد جزئیات که شماره سرفصل را می‌گیرد',perRow:'هر ردیف یک سند جداگانه است (بدون گروه‌بندی)',
+field:'فیلد',type:'نوع',source:'منبع',value:'ستون / مقدار ثابت',state:'وضعیت',sample:'نمونه',none:'— بدون مقدار —',column:'ستون فایل',constant:'مقدار ثابت',system:'فیلدهای خودکار',converted:'صفر در رکوردهای وارد شده (خودکار)',
+required:'اجباری',lookup:'نیاز به جستجوی کد (مرحله ۲)',greg:'تاریخ میلادی؛ تبدیل لازم است',badDate:'تاریخ نامعتبر',notNum:'عدد نیست',notWhole:'عدد صحیح نیست',tooLong:'طولانی‌تر از حد مجاز',learned:'آموخته‌شده',guess:'پیشنهاد',
+checks:'بررسی تطبیق (بر اساس پیش‌نمایش)',noIssues:'مشکلی در پیش‌نمایش دیده نشد.',unused:'ستون‌های استفاده‌نشده: ',needDocKey:'ستون شناسایی سند انتخاب نشده است.',needBinding:'فیلد اتصال جزئیات به سرفصل انتخاب نشده است.',conflict:'مقدار سرفصل در یک سند یکسان نیست: ',
+templates:'قالب‌های تطبیق',load:'بارگذاری',save:'ذخیره قالب',saved:'قالب ذخیره شد',overwrite:'قالبی با این نام تغییر کرده یا وجود دارد. جایگزین شود؟',known:'چیدمان شناخته‌شده: ',apply:'اعمال',unmatched:'ستون‌هایی که پیدا نشدند: ',needFile:'ابتدا فایل را انتخاب کنید',needTarget:'ابتدا مقصد را انتخاب کنید',needName:'نام قالب را وارد کنید',unknownTarget:'مقصد پیدا نشد',
+phaseNote:'مرحله ۲: ثبت فقط-درج برای یک رویه IUD تکی، با جستجوی کد (تبدیل کد اکسل به سریال داخلی جدول مرجع). سند سرفصل/جزئیات و ثبت مستقیم در جدول هنوز اجرا نمی‌شود.',manager:'مدیر',
+run:'بررسی و ثبت',runNote:'ثبت فقط برای مقصد «رویه ثبت» تکی (درج). ابتدا همه ردیف‌ها بررسی می‌شوند؛ هر ردیف معتبر در یک تراکنش جداگانه ثبت می‌شود و ردیف ناموفق برگردانده می‌شود.',onlySingle:'این مرحله فقط مقصد «رویه ثبت» تکی را پشتیبانی می‌کند (بدون سرفصل/جزئیات و بدون ثبت مستقیم).',needFolder:'برای ثبت ابتدا پوشه قالب‌ها را انتخاب کنید (فایل نتیجه در آن ذخیره می‌شود).',
+stopOnError:'توقف در اولین خطا',check:'فقط بررسی ردیف‌ها',import:'ثبت در پایگاه داده',cancel:'توقف',phaseValidate:'بررسی',phaseImport:'ثبت',needMapped:'حداقل یک فیلد را تطبیق دهید',
+runNoteDoc:'حالت سند: هر سرفصل با همه ردیف‌های جزئیاتش در «یک تراکنش» ثبت می‌شود؛ خطای یک ردیف کل سند را برمی‌گرداند و بقیه اسناد ادامه می‌یابند. اسناد به‌صورت پیش‌نویس ثبت می‌شوند و نهایی‌سازی در خود برنامه انجام می‌شود.',
+confirmImport:'ردیف‌های معتبر فایل در پایگاه داده ثبت می‌شوند. ادامه ردیف‌های دارای خطا نوشته نمی‌شوند. می‌دهید؟',repeat:'این فایل قبلاً در همین مقصد ثبت شده است. دوباره ثبت شود؟',
+total:'کل',valid:'معتبر',invalid:'نامعتبر',imported:'ثبت‌شده',failed:'ناموفق',notRun:'اجرا نشده',cancelled:'متوقف شد',
+st_invalid:'نامعتبر',st_failed:'ناموفق',st_notrun:'اجرا نشده',problems:'ردیف‌های مشکل‌دار',row:'ردیف',status:'وضعیت',code:'کد',message:'پیام',
+problemsMore:'فقط موارد اول نمایش داده می‌شود؛ فایل نتیجه همه را دارد.',files:'فایل‌های نتیجه در پوشه Batches: ',noProblems:'همه ردیف‌ها معتبر هستند.',
+lookupSrc:'جستجوی کد',lkEdit:'تعریف جستجو…',lkTitle:'تعریف جستجوی کد',lkCodeCol:'ستون کد در فایل',lkSuggest:'پیشنهاد جدول',lkCandidates:'جدول‌های پیشنهادی:',lkTable:'جدول',lkMatch:'ستون تطبیق (کد)',lkReturn:'ستون نتیجه (سریال)',lkFilter:'فیلتر ستون',lkFilterVal:'مقدار فیلتر',lkNotFound:'اگر کد پیدا نشد',lkAmbig:'اگر چند مورد پیدا شد',lkErr:'خطا',lkNull:'خالی بگذار',lkFirst:'اولین مورد',lkNeedDef:'تعریف جستجو ناقص است',lkNeedCol:'ستون کد یا مقدار ثابت انتخاب نشده است',lkOk:'تایید',lkStats:'آمار جستجوی کدها',lkFound:'پیدا شده',lkNotFoundCount:'پیدا نشد',lkAmbCount:'چندموردی',lkMissing:'کدهای پیدا نشده:',lkInFile:'فهرست کامل در فایل نتیجه (check.csv) است.',lkCnst:'مقدار ثابت کد'},
+en:{title:'Import from Excel',folder:'Templates folder (local or network)',chooseFolder:'Choose folder',noFolder:'No folder chosen',folderOk:'Ready',folderBad:'The folder is not reachable or not writable',
+file:'File',chooseFile:'Choose file',sheet:'Sheet',headerRow:'Header row',dataRow:'First data row',rows:'rows',cols:'columns',truncated:'Large file: not read completely',
+target:'Target',mode:'Write mode',modeProc:'IUD procedure',modeTable:'Direct table write',headerTarget:'Target (header)',detailTarget:'Detail target',hasDetail:'Header / detail document',voucher:'Accounting voucher',
+directWarn:'Direct writes bypass the checks inside the procedures.',mapping:'Column mapping',auto:'Suggest again',docKey:'Columns that identify a document:',binding:'Detail field that receives the header serial',perRow:'One document per row (no grouping)',
+field:'Field',type:'Type',source:'Source',value:'Column / constant',state:'State',sample:'Sample',none:'— no value —',column:'File column',constant:'Constant',system:'Automatic fields',converted:'0 on imported rows (automatic)',
+required:'required',lookup:'needs code lookup (phase 2)',greg:'Gregorian date: conversion needed',badDate:'invalid date',notNum:'not a number',notWhole:'not a whole number',tooLong:'longer than allowed',learned:'learned',guess:'suggested',
+checks:'Mapping checks (preview rows only)',noIssues:'No problem seen in the preview.',unused:'Unused columns: ',needDocKey:'No document key column is selected.',needBinding:'No detail field is bound to the header.',conflict:'Header value differs inside one document: ',
+templates:'Mapping templates',load:'Load',save:'Save template',saved:'Template saved',overwrite:'A template with this name exists or was changed. Replace it?',known:'Known layout: ',apply:'Apply',unmatched:'Columns not found: ',needFile:'Choose a file first',needTarget:'Choose a target first',needName:'Enter a template name',unknownTarget:'Target not found',
+phaseNote:'Phase 2: insert-only import through one IUD procedure, with code lookup (Excel code -> internal serial of the reference table). Header/detail documents and direct table writes are not run yet.',manager:'manager',
+run:'Check and import',runNote:'Insert only, for a single IUD procedure target. All rows are checked first; every valid row is written in its own transaction and a failed row is rolled back.',onlySingle:'This phase supports a single IUD procedure target only (no header/detail, no direct table write).',needFolder:'Choose the templates folder first (the result files are saved there).',
+stopOnError:'Stop at the first error',check:'Check rows only',import:'Import into the database',cancel:'Stop',phaseValidate:'Checking',phaseImport:'Importing',needMapped:'Map at least one field',
+runNoteDoc:'Document mode: each header is written with all its detail rows in ONE transaction; one failed row rolls the whole document back and the other documents continue. Vouchers are staged as drafts; finalizing stays in the application.',
+confirmImport:'The valid rows of the file will be written to the database. Rows with errors are skipped and never written. Continue?',repeat:'This file was already imported into the same target. Import it again?',
+total:'Total',valid:'Valid',invalid:'Invalid',imported:'Imported',failed:'Failed',notRun:'Not run',cancelled:'Stopped',
+st_invalid:'invalid',st_failed:'failed',st_notrun:'not run',problems:'Problem rows',row:'Row',status:'Status',code:'Code',message:'Message',
+problemsMore:'Only the first ones are shown; the result file has all of them.',files:'Result files in the Batches folder: ',noProblems:'All rows are valid.',
+lookupSrc:'Code lookup',lkEdit:'Define lookup…',lkTitle:'Code lookup definition',lkCodeCol:'Code column in the file',lkSuggest:'Suggest tables',lkCandidates:'Suggested tables:',lkTable:'Table',lkMatch:'Match column (code)',lkReturn:'Return column (serial)',lkFilter:'Filter column',lkFilterVal:'Filter value',lkNotFound:'If the code is not found',lkAmbig:'If several rows match',lkErr:'Error',lkNull:'Write null',lkFirst:'First match',lkNeedDef:'The lookup definition is incomplete',lkNeedCol:'No code column or constant is chosen',lkOk:'OK',lkStats:'Code lookup statistics',lkFound:'Found',lkNotFoundCount:'Not found',lkAmbCount:'Ambiguous',lkMissing:'Missing codes:',lkInFile:'The full list is in the result file (check.csv).',lkCnst:'Constant code'}};
+const SYN={
+siaccvouchertype:['نوع سند','کد نوع سند','voucher type'],sipubsublocations:['شعبه','کد شعبه','محل','شرکت تابعه','sub location','branch'],siaccfinanceperiod:['دوره مالی','کد دوره مالی','finance period'],
+dat_vheddate:['تاریخ سند','تاریخ','voucher date','date'],des_vheddesc:['شرح سند','شرح سرفصل','voucher description'],num_vhedsubno:['شماره سند','شماره فرعی','voucher no','doc no'],num_vheddayno:['شماره روزانه','day no'],
+siacccodebook:['کد حساب','حساب','account','account code','acc code'],des_vdetdesc:['شرح','شرح ردیف','شرح آرتیکل','description'],dat_accvoucherdetdate:['تاریخ ردیف','تاریخ آرتیکل','row date'],
+num_vdetdebtamount:['بدهکار','مبلغ بدهکار','debit'],num_vdetcreditamount:['بستانکار','مبلغ بستانکار','credit'],sipubcostcenter1:['مرکز هزینه','کد مرکز هزینه','cost center'],sipubprojects1:['پروژه','کد پروژه','project'],
+sipubpersonsspec1:['شخص','کد شخص','کد تفصیلی','تفصیلی','person','person code'],sicntcontracts_hd:['قرارداد','شماره قرارداد','کد قرارداد','contract']};
+
+const $=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e[k]=attrs[k];else e.setAttribute(k,attrs[k]);}for(const c of kids){if(c!=null)e.append(c);}return e;}
+Object.assign(STR.fa,{lkConstOpt:'مقدار ثابت',pick:'انتخاب از جدول…',pickTitle:'انتخاب رکورد',pickSearch:'جستجو در همه ستون‌ها',pickGo:'جستجو',pickChoose:'تایید انتخاب',pickNone:'ردیفی انتخاب نشده است',pickMore:'فقط اولین ردیف‌ها نمایش داده شد؛ جستجو را دقیق‌تر کنید.',pickEmpty:'موردی پیدا نشد',pickSerial:'سریال داخلی',pickNoTable:'جدولی مشخص نیست؛ ابتدا جدول را انتخاب کنید',pickHint:'روی ردیف مورد نظر کلیک کنید و «تایید انتخاب» را بزنید.'});
+Object.assign(STR.en,{lkConstOpt:'Constant value',pick:'Pick from table…',pickTitle:'Choose a record',pickSearch:'Search in all columns',pickGo:'Search',pickChoose:'Confirm choice',pickNone:'No row is selected',pickMore:'Only the first rows are shown; narrow the search.',pickEmpty:'Nothing found',pickSerial:'internal serial',pickNoTable:'No table is known; choose the table first',pickHint:'Click the row you want, then press Confirm choice.'});
+let lang='fa';try{lang=localStorage.getItem('xiLang')==='en'?'en':'fa';}catch(e){}
+Object.assign(STR.fa,{runNoteExist:'همه ردیف‌ها زیر هدر انتخاب‌شده و در یک تراکنش ثبت می‌شوند؛ اگر یک ردیف خطا داشته باشد هیچ ردیفی ثبت نمی‌شود.',finalHdr:'این سند قطعی است و نمی‌توان به آن ردیف افزود',badHdrKey:'سریال هدر از این جدول قابل تشخیص نیست',existHdr:'\u0627\u0641\u0632\u0648\u062F\u0646 \u0631\u062F\u06CC\u0641\u200C\u0647\u0627 \u0628\u0647 \u0647\u062F\u0631 \u0645\u0648\u062C\u0648\u062F',existPick:'\u0627\u0646\u062A\u062E\u0627\u0628 \u0647\u062F\u0631\u2026',needExist:'\u0647\u062F\u0631 \u0645\u0648\u062C\u0648\u062F \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F'});
+Object.assign(STR.en,{existHdr:'Add the rows to an existing header (no header insert)',existPick:'Choose header...',needExist:'Choose the existing header first',runNoteExist:'All rows are added under the chosen header in ONE transaction; if one row fails, nothing is saved.',finalHdr:'This voucher is final; rows cannot be added to it',badHdrKey:'The header serial cannot be identified for this header procedure'});
+const t=k=>STR[lang][k]||k;
+const S={ctx:null,sheet:null,targets:{procedures:[],tables:[]},sel:[null,null],aliases:{},templates:[],settings:{ok:false,folder:''},docKey:[],perRow:false,existHdr:false,existVal:'',existLbl:'',binding:'',tplVersion:{},seq:[0,0]};
+
+/* ---------- bridge ---------- */
+const host=(window.chrome&&window.chrome.webview)||window.__mockHost;
+let nextId=0;const pending=new Map();
+if(host)host.addEventListener('message',ev=>{const m=ev.data,p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.ok?p.res(m.data):p.rej(new Error(m.error));});
+function call(action,payload){return new Promise((res,rej)=>{if(!host){rej(new Error('no host'));return;}const id=++nextId;pending.set(id,{res,rej});host.postMessage({id,action,payload:payload||{}});});}
+function toast(msg,bad){const d=el('div',{class:bad?'bad':''},msg);$('toast').append(d);setTimeout(()=>d.remove(),bad?9000:3500);}
+const guard=fn=>async(...a)=>{try{await fn(...a);}catch(e){toast(e.message,true);}};
+
+/* ---------- text ---------- */
+function digits(s){return String(s).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);}
+function norm(s){return digits(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200f\u200e\s_\-.:()\/\\]+/g,'').toLowerCase();}
+function dice(a,b){if(a.length<2||b.length<2)return 0;const m=new Map();for(let i=0;i<a.length-1;i++){const g=a.substr(i,2);m.set(g,(m.get(g)||0)+1);}let n=0;for(let i=0;i<b.length-1;i++){const g=b.substr(i,2);if(m.get(g)>0){n++;m.set(g,m.get(g)-1);}}return 2*n/(a.length+b.length-2);}
+function fnv(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h.toString(16).padStart(8,'0');}
+function colLetter(i){let r='';i++;while(i>0){r=String.fromCharCode(65+(i-1)%26)+r;i=Math.floor((i-1)/26);}return r;}
+
+/* ---------- sheet ---------- */
+const hdrIndex=()=>Math.max(1,+$('headerRow').value||1)-1;
+const dataIndex=()=>Math.max(hdrIndex()+1,(+$('dataRow').value||1)-1);
+function headers(){if(!S.sheet)return[];const r=S.sheet.rows[hdrIndex()]||[];return Array.from({length:S.sheet.colCount},(_,i)=>(r[i]||'').trim()||colLetter(i));}
+const fingerprint=()=>S.sheet?fnv(headers().map(norm).join('|')):'';
+const dataRows=()=>S.sheet?S.sheet.rows.slice(dataIndex()).filter(r=>r.some(v=>v!=='')):[];
+function samples(c){return dataRows().map(r=>r[c]||'').filter(v=>v!=='');}
+
+function renderPreview(){
+  const tb=$('preview');tb.textContent='';$('previewBox').classList.toggle('hidden',!S.sheet);if(!S.sheet)return;
+  const head=el('tr',{},el('th',{},'#'));for(let c=0;c<S.sheet.colCount;c++)head.append(el('th',{},colLetter(c)));tb.append(head);
+  S.sheet.rows.forEach((r,i)=>{const tr=el('tr',{class:i===hdrIndex()?'hdr':(i<dataIndex()?'skip':''),title:t('headerRow'),onclick:()=>{$('headerRow').value=i+1;$('dataRow').value=i+2;layoutChanged();}},el('td',{},String(i+1)));r.forEach(v=>tr.append(el('td',{},v)));tb.append(tr);});
+}
+function guessHeader(rows){let best=0,n=-1;rows.slice(0,15).forEach((r,i)=>{const k=r.filter(v=>v!==''&&isNaN(+digits(v))).length;if(k>n){n=k;best=i;}});return best;}
+async function openSheet(index){
+  const d=await call('openSheet',{sheet:index});S.sheet=d;
+  const sel=$('sheet');sel.textContent='';d.sheets.forEach((n,i)=>sel.append(el('option',{value:i},n)));sel.value=d.sheet;
+  const h=guessHeader(d.rows);$('headerRow').value=h+1;$('dataRow').value=h+2;
+  for(const id of ['sheet','headerRow','dataRow'])$(id).disabled=false;
+  $('fileName').textContent=d.fileName;fileInfo();layoutChanged();
+}
+function fileInfo(){const d=S.sheet;$('fileInfo').textContent='';if(!d)return;$('fileInfo').append(el('span',{class:'tag'},d.totalRows+' '+t('rows')),el('span',{class:'tag'},d.colCount+' '+t('cols')));if(d.truncated)$('fileInfo').append(el('span',{class:'tag bad'},t('truncated')));}
+function layoutChanged(){S.docKey=[];S.sel.forEach(x=>{if(x)autoMap(x);});renderPreview();renderMapping();renderKnown();}
+
+/* ---------- targets ---------- */
+function fillTargets(){
+  const k=$('kind');const cur=k.value;k.textContent='';k.append(el('option',{value:'procedure'},t('modeProc')));
+  if(S.ctx&&S.ctx.isManager)k.append(el('option',{value:'table'},t('modeTable')));k.value=cur||'procedure';
+  const dl=$('targets');dl.textContent='';(k.value==='table'?S.targets.tables:S.targets.procedures).forEach(n=>dl.append(el('option',{value:n})));
+  $('directWarn').classList.toggle('hidden',k.value!=='table');
+}
+async function chooseTarget(i){
+  const name=$('t'+i).value.trim(),kind=$('kind').value,seq=++S.seq[i];
+  if(i===0){S.existVal='';S.existLbl='';}
+  if(!name){S.sel[i]=null;renderMapping();return;}
+  const list=kind==='table'?S.targets.tables:S.targets.procedures;
+  const real=list.find(n=>n.toLowerCase()===name.toLowerCase());
+  if(!real){S.sel[i]=null;renderMapping();toast(t('unknownTarget'),true);return;}
+  const d=await call('describeTarget',{kind,name:real});if(seq!==S.seq[i])return;
+  d.map={};S.sel[i]=d;$('t'+i).value=real;autoMap(d);if($('hasDetail').checked&&S.sel[0]&&S.sel[1])defaultBinding();renderMapping();
+}
+function defaultBinding(){
+  const h=S.sel[0],d=S.sel[1];S.binding='';if(!h||!d)return;
+  const key=h.fields.find(f=>f.role==='key');
+  const want=(key?key.name:'Si'+h.name.replace(/^Tss_/i,'')).toLowerCase();
+  const hit=d.fields.find(f=>f.role==='field'&&f.name.toLowerCase()===want);if(hit){S.binding=hit.name;delete d.map[hit.name];}
+}
+
+/* ---------- mapping ---------- */
+const isNumType=f=>/int|numeric|decimal|money|float|real/i.test(f.type);
+function looksDate(v){return /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/.test(digits(v).trim());}
+function toNumber(v){let s=digits(v).trim().replace(/[,٬\s]/g,'').replace(/٫/g,'.');if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1);return s===''?NaN:Number(s);}
+function score(target,f,head,col){
+  const h=norm(head);if(!h)return[0,''];const al=S.aliases[target.name+'.'+f.name]||[];
+  if(al.includes(h))return[1+al.indexOf(h)/1000,'learned'];
+  let best=0;const syn=(SYN[f.name.toLowerCase()]||[]).map(norm);
+  const core=norm(f.name.replace(/^(Si|Cod|Des|Num|Dat|Mon|Sta)_?/,'').replace(/^(Pub|Acc|Cnt)/,''));
+  for(const w of syn){if(h===w)best=Math.max(best,.95);else if(w.length>3&&h.length>3&&(h.includes(w)||w.includes(h)))best=Math.max(best,.7*Math.min(h.length,w.length)/Math.max(h.length,w.length)+.2);}
+  if(h===norm(f.name))best=Math.max(best,.97);else if(h===core)best=Math.max(best,.85);else best=Math.max(best,.75*dice(h,core));
+  const smp=samples(col).slice(0,20);
+  if(best>0&&smp.length){if(/^Dat_/i.test(f.name)&&!smp.every(looksDate))best-=.4;if(isNumType(f)&&/^(Num|Mon)_/i.test(f.name)&&smp.some(v=>isNaN(toNumber(v))))best-=.4;}
+  return[best,'guess'];
+}
+function autoMap(target){
+  target.map={};if(!S.sheet)return;const hs=headers(),all=[];
+  target.fields.filter(f=>f.role==='field'&&!(target===S.sel[1]&&f.name===S.binding)&&!/^Sta_IsConverted(Hd|Dt)$/i.test(f.name)).forEach(f=>hs.forEach((h,c)=>{const[s,why]=score(target,f,h,c);if(s>=.55)all.push({f:f.name,c,s,why});}));
+  all.sort((a,b)=>b.s-a.s);const used=new Set();
+  for(const m of all)if(!target.map[m.f]&&!used.has(m.c)){target.map[m.f]={source:'column',column:m.c,why:m.why,conf:Math.min(1,m.s)};used.add(m.c);}
+}
+function fieldIssues(f,m){
+  const out=[];if(!m||m.source==='none'){if(f.required)out.push(['bad','required']);return out;}
+  if(m.source==='constant'&&!m.constant){if(f.required)out.push(['bad','required']);return out;}
+  if(m.source==='lookup'){
+    if(!m.lookup||!m.lookup.table||!m.lookup.match||!m.lookup.return)out.push(['bad','lkNeedDef']);
+    if((m.column==null||m.column<0)&&!m.constant)out.push([f.required?'bad':'warn','lkNeedCol']);
+    return out;
+  }
+  const vals=m.source==='column'?samples(m.column):[m.constant];
+  if(m.source==='column'&&/^Si/.test(f.name)&&isNumType(f))out.push(['warn','lookup']);
+  else if(/^Dat_/i.test(f.name)){if(vals.some(v=>!looksDate(v)))out.push(['bad','badDate']);else if(vals.some(v=>+digits(v).slice(0,4)>1700))out.push(['warn','greg']);}
+  else if(isNumType(f)){if(vals.some(v=>isNaN(toNumber(v))))out.push(['bad','notNum']);else if(!f.scale&&!/float|real|money/i.test(f.type)&&vals.some(v=>!Number.isInteger(toNumber(v))))out.push(['bad','notWhole']);}
+  else if(f.maxLength>0&&/char/i.test(f.type)&&vals.some(v=>v.length>f.maxLength))out.push(['bad','tooLong']);
+  return out;
+}
+const typeText=f=>f.type+(/char|binary/i.test(f.type)?'('+(f.maxLength<0?'max':f.maxLength)+')':/numeric|decimal/i.test(f.type)?'('+f.precision+','+f.scale+')':'');
+const mappable=(f,i)=>f.role==='field'&&!(i===1&&f.name===S.binding)&&!/^Sta_IsConverted(Hd|Dt)$/i.test(f.name);
+function mapTable(target,i){
+  const box=el('div',{},el('h2',{class:'ltr'},target.name));
+  const tb=el('table',{},el('tr',{},...['field','type','source','value','state','sample'].map(k=>el('th',{},t(k)))));
+  const hs=headers(),auto=[];
+  for(const f of target.fields){
+    if(!mappable(f,i)){
+      if(/^Sta_IsConverted(Hd|Dt)$/i.test(f.name))auto.push(f.name+' = '+t('converted'));
+      else if(i===1&&f.name===S.binding)auto.push(f.name+' = '+(S.sel[0]?S.sel[0].name:''));
+      else auto.push(f.name);
+      continue;}
+    const m=target.map[f.name]||{source:'none'};
+    const src=el('select',{'data-field':f.name,onchange:e=>{const v=e.target.value;if(v==='none')delete target.map[f.name];
+      else if(v==='lookup'){target.map[f.name]={source:'lookup',column:hs.length?0:-1,constant:'',lookup:{table:'',match:'',return:'',filterCol:'',filterValue:'',notFound:'error',ambiguous:'error'}};renderMapping();editLookup(target,f);}
+      else{target.map[f.name]={source:v,column:0,constant:''};renderMapping();}}},...['none','column','constant','lookup'].map(v=>el('option',{value:v},v==='lookup'?t('lookupSrc'):t(v))));src.value=m.source;
+    let val=null;
+    if(m.source==='column'){val=el('select',{onchange:e=>{target.map[f.name]={source:'column',column:+e.target.value};renderMapping();}},...hs.map((h,c)=>el('option',{value:c},colLetter(c)+' : '+h)));val.value=m.column;}
+    if(m.source==='constant'){
+      const ci=el('input',{type:'text',onchange:e=>{m.constant=e.target.value;m.constantLabel='';renderMapping();}});ci.value=m.constant||'';
+      val=el('div',{class:'row',style:'flex-wrap:nowrap'},ci);
+      if(/^Si/.test(f.name)){
+        val.append(el('button',{class:'alt',onclick:guard(async()=>{
+          let cands=[];try{cands=(await call('suggestLookup',{field:f.name})).candidates||[];}catch(e){}
+          const p=await pickRow({title:t('pickTitle'),tables:cands.length?cands:(S.targets.tables||[]),valueCols:[f.name]});
+          if(!p)return;m.constant=p.value;m.constantLabel=p.label;renderMapping();
+        })},t('pick')));
+        if(m.constantLabel)val.append(el('span',{class:'note'},m.constantLabel));
+      }
+    }
+    if(m.source==='lookup'){val=el('div',{class:'row',style:'flex-wrap:nowrap'},el('span',{class:'ltr',style:'font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis'},((m.column!=null&&m.column>=0)?colLetter(m.column)+' → ':'')+(m.lookup&&m.lookup.table?m.lookup.table+' . '+m.lookup.match+' → '+m.lookup.return:'—')),el('button',{class:'alt',onclick:()=>editLookup(target,f)},t('lkEdit')));}
+    const state=el('td',{});if(m.why)state.append(el('span',{class:'tag good'},t(m.why)+' '+Math.round(m.conf*100)+'%'));
+    fieldIssues(f,m).forEach(([c,k])=>state.append(el('span',{class:'tag '+c},t(k))));
+    tb.append(el('tr',{},el('td',{class:'ltr'},f.name),el('td',{class:'ltr'},typeText(f)),el('td',{},src),el('td',{},val),state,el('td',{},m.source==='column'?samples(m.column).slice(0,3).join(' | '):'')));
+  }
+  /* the voucher tables carry converted flags that the procedures do not take */
+  const flag={tss_accuntvoucher_hdiudstp:'Sta_IsConvertedHd',tss_accuntvoucher_dtiudstp:'Sta_IsConvertedDt'}[target.name.toLowerCase()];
+  if(flag)auto.push(flag+' = '+t('converted'));
+  box.append(el('div',{class:'scroll'},tb),el('details',{},el('summary',{},t('system')),el('div',{class:'ltr'},auto.join(', '))));
+  return box;
+}
+function activeTargets(){return($('hasDetail').checked?[0,1]:[0]).filter(i=>S.sel[i]).map(i=>[S.sel[i],i]);}
+function renderMapping(){
+  const act=activeTargets(),box=$('maps');box.textContent='';
+  $('mapSection').classList.toggle('hidden',!act.length||!S.sheet);if(!act.length||!S.sheet){renderRun();return;}
+  const two=$('hasDetail').checked;$('docBox').classList.toggle('hidden',!two);
+  if(two){
+    const pr=$('perRow');pr.checked=S.perRow;pr.disabled=S.existHdr;pr.onchange=e=>{S.perRow=e.target.checked;if(S.perRow){S.docKey=[];S.existHdr=false;S.existVal='';S.existLbl='';}renderMapping();};
+    const eh=$('existHdr');eh.checked=S.existHdr;eh.onchange=e=>{S.existHdr=e.target.checked;S.existVal='';S.existLbl='';if(S.existHdr){S.perRow=false;S.docKey=[];}renderMapping();};
+    $('existPick').disabled=!S.existHdr;$('existPick').onclick=guard(pickExistingHeader);
+    $('existLbl').textContent=S.existVal?((S.existLbl?S.existLbl+' ':'')+'('+S.existVal+')'):'';
+    $('docKeyRow').classList.toggle('hidden',S.perRow||S.existHdr);
+    const dk=$('docKey');dk.textContent='';headers().forEach((h,c)=>{const cb=el('input',{type:'checkbox',onchange:e=>{S.docKey=e.target.checked?[...S.docKey,c]:S.docKey.filter(x=>x!==c);renderIssues();}});cb.checked=S.docKey.includes(c);dk.append(el('label',{},cb,h));});
+    const b=$('binding');b.textContent='';b.append(el('option',{value:''},'—'));if(S.sel[1])S.sel[1].fields.filter(f=>f.role==='field').forEach(f=>b.append(el('option',{value:f.name},f.name)));b.value=S.binding;
+  }
+  act.filter(([x,i])=>!(S.existHdr&&i===0)).forEach(([x,i])=>box.append(mapTable(x,i)));renderIssues();renderRun();
+}
+function renderIssues(){
+  const out=[],used=new Set($('hasDetail').checked&&!S.perRow?S.docKey:[]);
+  activeTargets().filter(([x,i])=>!(S.existHdr&&i===0)).forEach(([x,i])=>x.fields.filter(f=>mappable(f,i)).forEach(f=>{const m=x.map[f.name];if(m&&(m.source==='column'||(m.source==='lookup'&&m.column>=0)))used.add(m.column);fieldIssues(f,m).forEach(([c,k])=>out.push([c,x.name+'.'+f.name+' : '+t(k)]));}));
+  if($('hasDetail').checked){
+    if(!S.binding)out.push(['bad',t('needBinding')]);
+    if(S.existHdr){if(!S.existVal)out.push(['bad',t('needExist')]);}
+    else if(!S.perRow){
+      if(!S.docKey.length)out.push(['bad',t('needDocKey')]);
+      const h=S.sel[0];if(h&&S.docKey.length){const cols=Object.values(h.map).filter(m=>m.source==='column').map(m=>m.column),first=new Map(),bad=new Set();
+        for(const r of dataRows()){const key=S.docKey.map(c=>r[c]).join('\u0001');if(!first.has(key))first.set(key,r);else cols.forEach(c=>{if(first.get(key)[c]!==r[c])bad.add(headers()[c]);});}
+        if(bad.size)out.push(['bad',t('conflict')+[...bad].join('، ')]);}
+    }
+  }
+  const un=headers().filter((h,c)=>!used.has(c));if(un.length)out.push(['',t('unused')+un.join('، ')]);
+  const box=$('issues');box.textContent='';if(!out.length)box.append(el('div',{class:'note'},t('noIssues')));
+  out.forEach(([c,m])=>box.append(el('div',{class:'note '+c},m)));
+}
+
+/* ---------- phase 2: the code-lookup editor ---------- */
+function modal(title,body,buttons){
+  const ov=el('div',{style:'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center'},
+    el('div',{style:'background:#fff;border-radius:10px;max-width:92vw;max-height:85vh;overflow:auto;padding:14px;min-width:460px'},
+      el('div',{style:'font-weight:bold;margin-bottom:10px'},title),body,
+      el('div',{style:'display:flex;gap:8px;justify-content:flex-end;margin-top:12px'},
+        ...buttons.map(b=>el('button',{class:b.cls||'',onclick:()=>{if(!b.onClick||b.onClick()!==false)ov.remove();}},b.text)))));
+  document.body.append(ov);
+  ov.addEventListener('pointerdown',e=>{if(e.target===ov)ov.remove();});
+  return ov;
+}
+/* ---------- record picker: read-only grid of a table's rows (host action listRows) ---------- */
+function pickRow(opts){
+  return new Promise(resolve=>{
+    const tables=(opts.tables&&opts.tables.length?opts.tables:[opts.table]).filter(Boolean);
+    if(!tables.length){toast(t('pickNoTable'),true);resolve(null);return;}
+    let chosen=null,selTr=null;
+    const tblSel=el('select',{class:'ltr'},...tables.map(n=>el('option',{value:n},n)));
+    tblSel.value=opts.table&&tables.includes(opts.table)?opts.table:tables[0];
+    const q=el('input',{type:'text',size:'30',placeholder:t('pickSearch')});
+    const note=el('div',{class:'note'}),info=el('div',{class:'note'});info.textContent=t('pickHint');
+    const wrap=el('div',{class:'scroll',style:'max-height:52vh;min-width:640px'});
+    const load=guard(async()=>{
+      chosen=null;selTr=null;note.textContent='';wrap.textContent='';
+      const r=await call('listRows',{name:tblSel.value,search:q.value.trim(),limit:300});
+      const cols=r.columns||[],rows=r.rows||[];
+      if(!rows.length){wrap.append(el('div',{class:'note'},t('pickEmpty')));return;}
+      const tb=el('table',{},el('tr',{},...cols.map(c=>el('th',{class:'ltr'},c))));
+      rows.forEach(row=>{
+        const tr=el('tr',{style:'cursor:pointer',onclick:()=>{
+          if(selTr)selTr.style.background='';tr.style.background='#bfdbfe';selTr=tr;chosen={cols,row};note.textContent='';}},
+          ...row.map(v=>el('td',{class:'ltr'},v==null?'':String(v))));
+        tb.append(tr);});
+      wrap.append(tb);
+      if(r.truncated)wrap.append(el('div',{class:'note'},t('pickMore')));
+    });
+    q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();load();}};
+    tblSel.onchange=()=>load();
+    const body=el('div',{},el('div',{class:'row'},el('span',{},t('lkTable')),tblSel,q,el('button',{class:'alt',onclick:()=>load()},t('pickGo'))),info,wrap,note);
+    modal(opts.title||t('pickTitle'),body,[
+      {text:t('pickChoose'),onClick:()=>{
+        if(!chosen){note.textContent=t('pickNone');return false;}
+        const low=chosen.cols.map(c=>c.toLowerCase());
+        const rowObj={};chosen.cols.forEach((c,i)=>{rowObj[c]=chosen.row[i];});
+        let vi=-1;for(const n of (opts.valueCols||[])){const k=low.indexOf(String(n||'').toLowerCase());if(k>=0){vi=k;break;}}
+        if(vi<0)vi=low.findIndex(c=>/^si/.test(c));if(vi<0)vi=0;
+        const ci=low.findIndex(c=>/^cod_/.test(c)),di=low.findIndex(c=>/^(des_|nam|title)/.test(c));
+        const label=[ci>=0?chosen.row[ci]:null,di>=0?chosen.row[di]:null].filter(x=>x!=null&&x!=='').join(' - ');
+        resolve({table:tblSel.value,column:chosen.cols[vi],value:chosen.row[vi]==null?'':String(chosen.row[vi]),label,row:rowObj});
+        return true;}},
+      {text:t('cancel'),cls:'alt',onClick:()=>{resolve(null);return true;}}]);
+    load();
+  });
+}
+const LKCOLS={};
+async function lkFields(name){const k=name.toLowerCase();if(!LKCOLS[k])LKCOLS[k]=(await call('describeLookup',{name})).fields;return LKCOLS[k];}
+function lkSelect(opts,value){const s=el('select',{class:'ltr'},...opts.map(o=>el('option',{value:o},o)));s.value=value||'';return s;}
+async function editLookup(target,f){
+  const m=target.map[f.name]||{source:'lookup',column:-1,constant:''};
+  const L=Object.assign({table:'',match:'',return:'',filterCol:'',filterValue:'',notFound:'error',ambiguous:'error'},m.lookup||{});
+  const hs=headers();
+  const body=el('div',{});
+  const colSel=el('select',{},el('option',{value:-1},t('lkConstOpt')),...hs.map((h,c)=>el('option',{value:c},colLetter(c)+' : '+h)));
+  colSel.value=(m.column!=null&&m.column>=0)?m.column:-1;
+  const cnstIn=el('input',{type:'text',size:'16',class:'ltr'});cnstIn.value=m.constant||'';
+  const cLbl=el('span',{class:'note'});
+  const pickBtn=el('button',{class:'alt',onclick:guard(async()=>{
+    const tb=tblIn.value.trim();if(!tb){stats.textContent=t('pickNoTable');return;}
+    if(!matchSel.value){stats.textContent=t('lkNeedDef');return;}
+    const p=await pickRow({title:t('pickTitle'),table:tb,valueCols:[matchSel.value]});
+    if(!p)return;
+    cnstIn.value=p.value;
+    const ser=retSel.value&&p.row[retSel.value]!=null?p.row[retSel.value]:'';
+    cLbl.textContent=(p.label?p.label+'  ':'')+(ser!==''?'('+t('pickSerial')+': '+ser+')':'');
+  })},t('pick'));
+  const cWrap=el('span',{class:'row',style:'display:inline-flex'},el('span',{},t('lkCnst')),cnstIn,pickBtn,cLbl);
+  const syncConst=()=>{cWrap.style.display=(+colSel.value)<0?'':'none';};
+  colSel.onchange=syncConst;syncConst();
+  body.append(el('div',{class:'row'},el('b',{class:'ltr'},f.name+' : '+typeText(f))));
+  body.append(el('div',{class:'row'},el('span',{},t('lkCodeCol')),colSel,cWrap));
+  const dl=el('datalist',{id:'lkTables'});
+  const tblIn=el('input',{type:'text',list:'lkTables',size:'34',class:'ltr'});tblIn.value=L.table;
+  const cand=el('div',{class:'row'});
+  body.append(dl,el('div',{class:'row'},el('span',{},t('lkTable')),tblIn,
+    el('button',{class:'alt',onclick:guard(async()=>{
+      cand.textContent='';const r=await call('suggestLookup',{field:f.name});
+      (r.candidates||[]).forEach(n=>cand.append(el('span',{class:'tag',style:'cursor:pointer',onclick:()=>{tblIn.value=n;tblIn.dispatchEvent(new Event('change'));}},n)));
+    })},t('lkSuggest'))));
+  const matchSel=lkSelect([],L.match),retSel=lkSelect([],L.return),filtSel=lkSelect([],L.filterCol);
+  const filtVal=el('input',{type:'text',size:'16',class:'ltr'});filtVal.value=L.filterValue;
+  const nfSel=el('select',{},el('option',{value:'error'},t('lkErr')),el('option',{value:'null'},t('lkNull')));nfSel.value=L.notFound||'error';
+  const amSel=el('select',{},el('option',{value:'error'},t('lkErr')),el('option',{value:'first'},t('lkFirst')));amSel.value=L.ambiguous||'error';
+  const grid=el('div',{class:'row',style:'flex-direction:column;align-items:start'});
+  grid.append(el('div',{class:'row'},el('span',{},t('lkMatch')),matchSel));
+  grid.append(el('div',{class:'row'},el('span',{},t('lkReturn')),retSel));
+  grid.append(el('div',{class:'row'},el('span',{},t('lkFilter')),filtSel,el('span',{},t('lkFilterVal')),filtVal));
+  grid.append(el('div',{class:'row'},el('span',{},t('lkNotFound')),nfSel,el('span',{},t('lkAmbig')),amSel));
+  const stats=el('div',{class:'note'});stats.textContent='';
+  body.append(el('div',{},t('lkCandidates')),cand,grid,stats);
+  async function fillCols(keep){
+    if(!tblIn.value.trim()){matchSel.textContent='';retSel.textContent='';filtSel.textContent='';return;}
+    let flds;try{flds=await lkFields(tblIn.value.trim());}catch(e){matchSel.textContent='';retSel.textContent='';filtSel.textContent='';stats.textContent=e.message;return;}
+    stats.textContent='';
+    const names=flds.map(x=>x.name);
+    for(const s of [matchSel,retSel,filtSel]){s.textContent='';if(s===filtSel)s.append(el('option',{value:''},'\u2014'));names.forEach(n=>s.append(el('option',{value:n},n)));}
+    if(keep){
+      matchSel.value=L.match&&names.includes(L.match)?L.match:'';
+      retSel.value=L.return&&names.includes(L.return)?L.return:'';
+      filtSel.value=L.filterCol&&names.includes(L.filterCol)?L.filterCol:'';
+    }else{
+      matchSel.value=names.find(n=>/^Cod_/i.test(n))||names.find(n=>/^Des_/i.test(n))||'';
+      retSel.value=names.find(n=>n.toLowerCase()===f.name.toLowerCase())||names.find(n=>/^Si/i.test(n))||'';
+      filtSel.value='';
+    }
+  }
+  tblIn.onchange=()=>fillCols(false);
+  if(L.table)fillCols(true);
+  else if(/^Si/.test(f.name))guard(async()=>{
+    cand.textContent='';const r=await call('suggestLookup',{field:f.name});
+    (r.candidates||[]).forEach(n=>cand.append(el('span',{class:'tag',style:'cursor:pointer',onclick:()=>{tblIn.value=n;tblIn.dispatchEvent(new Event('change'));}},n)));
+  })();
+  modal(t('lkTitle'),body,[
+    {text:t('lkOk'),cls:'',onClick:()=>{
+      const table=tblIn.value.trim();
+      if(!table||!matchSel.value||!retSel.value){stats.textContent=t('lkNeedDef');return false;}
+      if((+colSel.value)<0&&!cnstIn.value.trim()){stats.textContent=t('lkNeedCol');return false;}
+      try{call('logNote',{text:'lookup OK field='+f.name+' fileColumn='+colSel.value+' constant=['+cnstIn.value.trim()+'] table='+table+' match='+matchSel.value+' return='+retSel.value+' filter=['+(filtVal.value.trim()?filtSel.value:'')+']=['+filtVal.value+'] notFound='+nfSel.value+' ambiguous='+amSel.value}).catch(()=>{});}catch(e){}
+      target.map[f.name]={source:'lookup',column:+colSel.value,constant:cnstIn.value.trim(),
+        lookup:{table,match:matchSel.value,return:retSel.value,filterCol:filtVal.value.trim()?filtSel.value:'',filterValue:filtVal.value,
+          notFound:nfSel.value==='null'?'null':'error',ambiguous:amSel.value==='first'?'first':'error'}};
+      renderMapping();return true;
+    }},
+    {text:t('cancel'),cls:'alt'}
+  ]);
+}
+
+/* ---------- settings and templates ---------- */
+function renderSettings(){const s=S.settings;$('folderPath').textContent=s.folder||t('noFolder');const st=$('folderState');st.textContent='';if(s.folder)st.append(el('span',{class:'tag '+(s.ok?'good':'bad')},t(s.ok?'folderOk':'folderBad')));$('tplSave').disabled=$('tplLoad').disabled=!s.ok;renderRun();}
+async function refreshStore(){
+  S.templates=[];S.aliases={};
+  if(S.settings.ok){S.templates=(await call('listTemplates')).templates;S.aliases=(await call('getAliases')).aliases||{};}
+  const l=$('tplList');l.textContent='';S.templates.forEach(x=>l.append(el('option',{value:x.file},x.name+'  ('+x.savedAt+')')));renderKnown();
+}
+function renderKnown(){
+  const box=$('known');box.textContent='';const fp=fingerprint();if(!fp)return;
+  S.templates.filter(x=>x.fingerprint===fp).forEach(x=>box.append(el('div',{class:'note'},t('known')+x.name+' ',el('button',{onclick:guard(()=>loadTemplate(x.file))},t('apply')))));
+}
+function buildTemplate(){
+  const hs=headers(),two=$('hasDetail').checked;
+  const fieldEntry=(field,m)=>m.source==='lookup'
+    ?{field,source:'lookup',header:m.column>=0?hs[m.column]:'',column:m.column,constant:m.constant||'',lookup:m.lookup}
+    :(m.source==='column'?{field,source:'column',header:hs[m.column],column:m.column}:{field,source:'constant',constant:m.constant||''});
+  return{fingerprint:fingerprint(),headers:hs,sheetName:S.sheet.sheets[S.sheet.sheet]||'',headerRow:hdrIndex()+1,dataRow:dataIndex()+1,
+    targets:activeTargets().map(([x,i])=>({role:i?'detail':'header',kind:x.kind,name:x.name,fields:Object.entries(x.map).map(([field,m])=>fieldEntry(field,m))})),
+    documentKey:two&&!S.perRow&&!S.existHdr?S.docKey.map(c=>({header:hs[c],column:c})):[],perRow:!!(two&&S.perRow),existHdr:!!(two&&S.existHdr),headerBinding:two?S.binding:''};
+}
+async function saveTemplate(){
+  if(!S.sheet)throw new Error(t('needFile'));if(!activeTargets().length)throw new Error(t('needTarget'));
+  const name=$('tplName').value.trim();if(!name)throw new Error(t('needName'));
+  const tpl=buildTemplate();const ver=S.tplVersion[name]||0;let res;
+  try{res=await call('saveTemplate',{name,expectedVersion:ver,template:tpl});}
+  catch(e){if(e.message!=='TEMPLATE_CHANGED')throw e;if(!confirm(t('overwrite')))return;await refreshStore();
+    const old=S.templates.find(x=>x.file.toLowerCase()===(name+'.xmap.json').toLowerCase());res=await call('saveTemplate',{name,expectedVersion:old?old.version:0,template:tpl});}
+  S.tplVersion[name]=res.version;
+  const add=[];tpl.targets.forEach(g=>g.fields.filter(f=>f.source==='column').forEach(f=>add.push({field:g.name+'.'+f.field,header:norm(f.header)})));
+  if(add.length)await call('saveAliases',{add});
+  await refreshStore();toast(t('saved'));
+}
+async function loadTemplate(file){
+  if(!S.sheet)throw new Error(t('needFile'));if(!file)return;
+  const d=await call('loadTemplate',{file});const missing=[];
+  $('headerRow').value=d.headerRow||1;$('dataRow').value=d.dataRow||2;
+  const hs=headers(),find=x=>{let i=hs.findIndex(h=>norm(h)===norm(x.header));if(i<0&&d.fingerprint===fingerprint())i=x.column;if(i<0||i>=hs.length){missing.push(x.header);return-1;}return i;};
+  const g=d.targets||[];$('kind').value='procedure';fillTargets();if(g[0]&&g[0].kind==='table'&&S.ctx.isManager){$('kind').value='table';fillTargets();}
+  $('hasDetail').checked=g.length>1;$('t1box').classList.toggle('hidden',g.length<2);S.sel=[null,null];S.binding='';$('t0').value=$('t1').value='';
+  for(const x of g){const i=x.role==='detail'?1:0;$('t'+i).value=x.name;await chooseTarget(i);}
+  S.binding=d.headerBinding||'';
+  for(const x of g){const s=S.sel[x.role==='detail'?1:0];if(!s)continue;s.map={};
+    for(const f of x.fields){if(!s.fields.some(y=>y.name===f.field&&y.role==='field'))continue;
+      if(f.source==='constant')s.map[f.field]={source:'constant',constant:f.constant};
+      else if(f.source==='lookup'){const c=f.column>=0?find(f):-1;s.map[f.field]={source:'lookup',column:c,constant:f.constant||'',
+        lookup:Object.assign({table:'',match:'',return:'',filterCol:'',filterValue:'',notFound:'error',ambiguous:'error'},f.lookup||{})};}
+      else{const c=find(f);if(c>=0)s.map[f.field]={source:'column',column:c};}}}
+  S.docKey=(d.documentKey||[]).map(find).filter(c=>c>=0);S.perRow=!!d.perRow;S.existHdr=!!d.existHdr;S.existVal='';S.existLbl='';
+  S.tplVersion[d.name]=d.version;$('tplName').value=d.name;renderPreview();renderMapping();
+  if(missing.length)toast(t('unmatched')+missing.join('، '),true);
+}
+
+/* ---------- S4: detail rows under an existing header ---------- */
+async function pickExistingHeader(){
+  /* only the header procedure's own table: the same one the host derives from its key */
+  const h=S.sel[0],key=h&&h.fields.find(f=>f.role==='key');
+  if(!key)throw new Error(t('badHdrKey'));
+  const p=await pickRow({title:t('existPick'),tables:['Tss_'+key.name.slice(2)],valueCols:[key.name]});
+  if(!p||S.sel[0]!==h||!S.existHdr)return;
+  if(String(p.column).toLowerCase()!==key.name.toLowerCase()||!/^\d+$/.test(p.value))throw new Error(t('badHdrKey'));
+  const st=Object.keys(p.row).find(c=>c.toLowerCase()==='sta_vochstatus');
+  if(st&&String(p.row[st])==='4')throw new Error(t('finalHdr'));
+  S.existVal=p.value;S.existLbl=p.label||'';renderMapping();
+}
+
+/* ---------- run: check and import (phase 1b) ---------- */
+const runSupported=()=>!!(S.sheet&&S.sel[0]&&S.sel[0].kind==='procedure'&&!$('hasDetail').checked)
+  ||!!(S.sheet&&$('hasDetail').checked&&S.sel[0]&&S.sel[1]&&S.sel[0].kind==='procedure'&&S.sel[1].kind==='procedure'&&(S.existHdr?!!S.existVal:(S.perRow||S.docKey.length))&&S.binding);
+const docMode=()=>$('hasDetail').checked&&!!(S.sel[0]&&S.sel[1]);
+function mapFields(x){
+  const out=[];
+  for(const f of x.fields){const m=x.map[f.name];if(!m||f.role!=='field')continue;
+    if(m.source==='column')out.push({field:f.name,source:'column',column:m.column});
+    else if(m.source==='constant'&&m.constant)out.push({field:f.name,source:'constant',constant:m.constant});
+    else if(m.source==='lookup'&&m.lookup&&m.lookup.table){
+      out.push({field:f.name,source:'lookup',column:(m.column!=null&&m.column>=0)?m.column:-1,
+        constant:m.constant||'',lookup:m.lookup});}}
+  return out;
+}
+function runPayload(mode,allowRepeat){
+  if(docMode()){
+    return{target:S.sel[0].name+' + '+S.sel[1].name,mode,sheet:S.sheet.sheet,
+      headerRow:hdrIndex()+1,dataRow:dataIndex()+1,stopOnError:$('stopOnError').checked,allowRepeat:!!allowRepeat,
+      doc:{header:S.sel[0].name,detail:S.sel[1].name,binding:S.binding,perRow:S.perRow,existingHeader:S.existHdr?S.existVal:'',docKey:(S.perRow||S.existHdr)?[]:S.docKey.slice(),
+        headerMap:{fields:S.existHdr?[]:mapFields(S.sel[0])},detailMap:{fields:mapFields(S.sel[1])}}};
+  }
+  const x=S.sel[0],fields=mapFields(x);
+  return{target:x.name,mode,sheet:S.sheet.sheet,headerRow:hdrIndex()+1,dataRow:dataIndex()+1,stopOnError:$('stopOnError').checked,allowRepeat:!!allowRepeat,fields};
+}
+function renderRun(){
+  const sec=$('runSection');if(!sec)return;
+  const show=!!(S.sheet&&activeTargets().length);sec.classList.toggle('hidden',!show);if(!show)return;
+  const ok=runSupported();
+  $('runNote').textContent=ok
+    ?(docMode()?t(S.existHdr?'runNoteExist':'runNoteDoc'):t('runNote'))+(S.settings.ok?'':' '+t('needFolder'))
+    :t('onlySingle');
+  $('runCheck').disabled=!ok||!!S.running;$('runImport').disabled=!ok||!!S.running||!S.settings.ok;
+  $('runCancel').classList.toggle('hidden',!S.running);
+}
+function showProgress(p){
+  if(!p||!p.running)return;
+  let s=t(p.phase==='import'?'phaseImport':'phaseValidate')+' '+p.done+' / '+p.total;
+  if(p.phase==='import')s+='   '+t('imported')+': '+p.imported+'   '+t('failed')+': '+p.failed;
+  $('runProgress').textContent=s;
+}
+function showResult(r,mode){
+  const box=$('runResult'),s=r.summary;box.textContent='';
+  const keys=mode==='insert'?['total','imported','failed','invalid','notRun']:['total','valid','invalid'];
+  const cls={valid:'good',imported:'good',invalid:'bad',failed:'bad',notRun:'warn'};
+  const tags=el('div',{class:'row'});
+  keys.forEach(k=>tags.append(el('span',{class:'tag '+((s[k]&&cls[k])||'')},t(k)+': '+s[k])));
+  if(s.cancelled)tags.append(el('span',{class:'tag warn'},t('cancelled')));
+  box.append(tags);
+  if(r.filesError)box.append(el('div',{class:'note bad'},r.filesError));
+  if(r.problems&&r.problems.length){
+    box.append(el('h2',{},t('problems')+' ('+r.problemsTotal+')'));
+    const tb=el('table',{},el('tr',{},...['row','status','code','message'].map(k=>el('th',{},t(k)))));
+    r.problems.forEach(p=>tb.append(el('tr',{},el('td',{},String(p.row)),el('td',{},t('st_'+p.status)),el('td',{},p.code?String(p.code):''),el('td',{style:'white-space:normal'},p.message||''))));
+    box.append(el('div',{class:'scroll'},tb));
+    if(r.problemsTotal>r.problems.length)box.append(el('div',{class:'note'},t('problemsMore')));
+  }else box.append(el('div',{class:'note'},t('noProblems')));
+  if(r.lookups&&r.lookups.length){
+    box.append(el('h2',{},t('lkStats')));
+    const lt=el('table',{},el('tr',{},...[t('field'),t('lkTable')+' . '+t('lkMatch'),t('lkFound'),t('lkNotFoundCount'),t('lkAmbCount')].map(k=>el('th',{},k))));
+    r.lookups.forEach(L=>{
+      const tr=el('tr',{},el('td',{class:'ltr'},L.field),el('td',{class:'ltr'},L.table+' . '+L.match),
+        el('td',{},String(L.found)),el('td',{},String(L.notFound)),el('td',{},String(L.ambiguous)));
+      lt.append(tr);});
+    box.append(el('div',{class:'scroll'},lt));
+    const miss=r.lookups.filter(L=>L.missing&&L.missing.length);
+    if(miss.length){
+      const mt=el('table',{},el('tr',{},...[t('field'),t('lkMissing'),t('rows')].map(k=>el('th',{},k))));
+      miss.forEach(L=>L.missing.forEach(x=>mt.append(el('tr',{},el('td',{class:'ltr'},L.field),el('td',{class:'ltr'},x.value),el('td',{},String(x.rows))))));
+      box.append(el('h2',{},t('lkMissing')),el('div',{class:'scroll'},mt),el('div',{class:'note'},t('lkInFile')));
+    }
+  }
+  if(r.files&&r.files.length){
+    const f=el('div',{class:'note'},t('files'));
+    r.files.forEach(n=>f.append(el('span',{class:'tag ltr'},n)));
+    box.append(f);
+  }
+}
+async function runImport(mode){
+  if(S.running)return;
+  if(!runSupported())throw new Error(t('onlySingle'));
+  if(docMode()){
+    if(!S.existHdr&&(!S.sel[0]||!Object.keys(S.sel[0].map).length))throw new Error(t('needMapped'));
+    if(!S.sel[1]||!Object.keys(S.sel[1].map).length)throw new Error(t('needMapped'));
+    if(S.existHdr&&!S.existVal)throw new Error(t('needExist'));if(!S.existHdr&&!S.perRow&&!S.docKey.length)throw new Error(t('needDocKey'));
+    if(!S.binding)throw new Error(t('needBinding'));
+  }else{
+    if(!S.sel[0]||!Object.keys(S.sel[0].map).length)throw new Error(t('needMapped'));
+  }
+  if(mode==='insert'&&!S.settings.ok)throw new Error(t('needFolder'));
+  if(mode==='insert'&&!confirm(t('confirmImport')+'\n'+(docMode()?S.sel[0].name+' + '+S.sel[1].name:S.sel[0].name)+' : '+Math.max(0,S.sheet.totalRows-dataIndex())+' '+t('rows')+(docMode()&&S.existHdr?'\n'+t('existHdr')+': '+S.existLbl+' ('+S.existVal+')':'')))return;
+  S.running=true;renderRun();$('runResult').textContent='';
+  const poll=setInterval(async()=>{try{showProgress(await call('runProgress'));}catch(e){}},700);
+  try{
+    let res;
+    try{res=await call('executeImport',runPayload(mode,false));}
+    catch(e){
+      if(e.message!=='SAME_FILE_ALREADY_IMPORTED')throw e;
+      if(!confirm(t('repeat')))return;
+      res=await call('executeImport',runPayload(mode,true));
+    }
+    showResult(res,mode);
+  }finally{clearInterval(poll);S.running=false;$('runProgress').textContent='';renderRun();}
+}
+
+/* ---------- start ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=lang==='fa'?'English':'فارسی';
+  $('who').textContent=S.ctx&&S.ctx.isManager?t('manager'):'';fillTargets();renderSettings();fileInfo();renderPreview();renderMapping();renderKnown();
+}
+$('lang').onclick=()=>{lang=lang==='fa'?'en':'fa';try{localStorage.setItem('xiLang',lang);}catch(e){}applyLang();};
+$('pickFolder').onclick=guard(async()=>{S.settings=await call('pickFolder');renderSettings();await refreshStore();});
+$('pickFile').onclick=guard(async()=>{const r=await call('pickFile');if(r.picked){S.sheet=null;S.existVal='';S.existLbl='';$('fileName').textContent=r.fileName;fileInfo();renderPreview();renderMapping();renderKnown();await openSheet(0);}});
+$('sheet').onchange=guard(e=>openSheet(+e.target.value));
+$('headerRow').onchange=()=>{$('dataRow').value=hdrIndex()+2;layoutChanged();};
+$('dataRow').onchange=layoutChanged;
+$('kind').onchange=()=>{S.sel=[null,null];S.binding='';S.existVal='';S.existLbl='';$('t0').value=$('t1').value='';fillTargets();renderMapping();};
+$('t0').onchange=guard(()=>chooseTarget(0));$('t1').onchange=guard(()=>chooseTarget(1));
+$('hasDetail').onchange=e=>{$('t1box').classList.toggle('hidden',!e.target.checked);if(e.target.checked)defaultBinding();else{S.binding='';S.docKey=[];S.perRow=false;S.existHdr=false;S.existVal='';S.existLbl='';if(S.sel[0])autoMap(S.sel[0]);}renderMapping();};
+$('voucher').onclick=guard(async()=>{$('kind').value='procedure';fillTargets();$('hasDetail').checked=true;$('t1box').classList.remove('hidden');S.sel=[null,null];S.binding='';$('t0').value='Tss_AccUntVoucher_HdIudStp';$('t1').value='Tss_AccUntVoucher_DtIudStp';await chooseTarget(0);await chooseTarget(1);});
+$('binding').onchange=e=>{S.binding=e.target.value;if(S.sel[1])delete S.sel[1].map[S.binding];renderMapping();};
+$('auto').onclick=()=>{activeTargets().forEach(([x])=>autoMap(x));renderMapping();};
+$('runCheck').onclick=guard(()=>runImport('validate'));$('runImport').onclick=guard(()=>runImport('insert'));$('runCancel').onclick=guard(()=>call('cancelRun'));
+$('tplSave').onclick=guard(saveTemplate);$('tplLoad').onclick=guard(()=>loadTemplate($('tplList').value));
+applyLang();
+guard(async()=>{S.ctx=await call('getContext');applyLang();S.settings=await call('getSettings');renderSettings();await refreshStore();S.targets=await call('listTargets');fillTargets();})();
+</script>
+</body>
+</html>

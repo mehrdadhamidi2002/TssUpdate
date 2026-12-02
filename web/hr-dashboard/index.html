@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد منابع انسانی</title>
+<style>
+@font-face{font-family:Vazirmatn;src:url('./Vazirmatn.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--bg:#f4f6f9;--panel:#fff;--text:#141a22;--muted:#667085;--line:#e3e7ee;--acc:#2563eb}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif}
+button,input{font-family:inherit}
+.shell{height:100vh;display:flex;flex-direction:column}
+.topbar{flex:0 0 56px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 18px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(160deg,#5b8cff,#2563eb 55%,#1d4ed8);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 #1a3f9e;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.brand h1{font-size:16px;margin:0;line-height:1.5;white-space:nowrap}.brand p{font-size:11px;margin:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{position:relative;margin-right:auto;width:min(360px,34vw)}
+.search input{width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 38px 0 12px;background:#f8fafc;font-size:13px;outline:none}
+.search input:focus{border-color:var(--acc);background:#fff}
+.search:before{content:"\2315";position:absolute;right:13px;top:5px;color:var(--muted);font-size:18px}
+.close{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(160deg,#ff7a6e,#e5382b 60%,#c4271c);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #96190f,0 5px 10px rgba(180,35,24,.3);transition:transform .12s,box-shadow .12s}
+.close svg{width:16px;height:16px}
+.close:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.close:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 #96190f}
+.main{position:relative;flex:1;min-height:0;padding:8px 18px 12px}
+/* The sections always share exactly the visible height: no scrolling */
+#sections{height:100%;display:grid;grid-template-rows:repeat(var(--rows,5),minmax(0,1fr));gap:6px}
+#sections.filtered{grid-template-rows:repeat(var(--rows,5),minmax(0,190px));align-content:start}
+.section{display:flex;flex-direction:column;min-height:0;min-width:0;--c:#2563eb;--c2:#5b8cff}
+.section:nth-child(2){--c:#0d9488;--c2:#2dd4bf}.section:nth-child(3){--c:#7c3aed;--c2:#a78bfa}.section:nth-child(4){--c:#d9640b;--c2:#fb9a3c}.section:nth-child(5){--c:#c0266d;--c2:#f062a6}
+.section-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;line-height:1.5;margin-bottom:3px}
+.section-head h2{font-size:12.5px;margin:0;display:flex;align-items:center;gap:7px}
+.section-head h2:before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}
+.section-head span{font-size:11px;color:var(--muted)}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:10px;padding-bottom:6px}
+/* 3D tile */
+.card{container-type:size;position:relative;min-height:0;min-width:0;border:1px solid #dbe3ee;border-radius:14px;background:linear-gradient(180deg,#fff,#eef3fa);cursor:pointer;outline:none;box-shadow:inset 0 1px 0 #fff,0 5px 0 #c3cfe0,0 9px 14px rgba(30,50,85,.14);transition:transform .13s,box-shadow .13s,border-color .13s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--c);box-shadow:inset 0 1px 0 #fff,0 7px 0 var(--c),0 14px 20px rgba(30,50,85,.2)}
+.card:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 2px 0 var(--c),0 3px 6px rgba(30,50,85,.18)}
+.body{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqh;padding:4px 8px;text-align:center;overflow:hidden}
+.icon{flex:0 0 auto;width:clamp(22px,36cqmin,54px);height:clamp(22px,36cqmin,54px);border-radius:30%;display:grid;place-items:center;color:#fff;font-size:clamp(12px,18cqmin,26px);line-height:1;background:linear-gradient(160deg,var(--c2),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 rgba(20,30,60,.22),0 5px 9px rgba(20,30,60,.18)}
+.card h3{font-size:clamp(11px,11cqmin,15px);margin:0;line-height:1.5;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.card p{font-size:clamp(10px,8cqmin,12px);color:var(--muted);line-height:1.5;margin:0;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@container (max-height:118px){.card p{display:none}}
+@container (max-height:56px){.icon{display:none}}
+.star{position:absolute;left:6px;top:4px;z-index:1;border:0;background:transparent;color:#b3bccb;font-size:15px;line-height:1;cursor:pointer;padding:2px}.star.on{color:#f2a51a}
+#empty{display:none;position:absolute;top:30%;left:50%;transform:translateX(-50%);color:var(--muted);padding:20px 40px;border:1px dashed var(--line);border-radius:14px;text-align:center;background:var(--panel)}
+#msg{display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#b42318;color:#fff;border-radius:10px;padding:9px 18px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media (max-height:640px){.section-head span,.brand p{display:none}.topbar{flex-basis:48px}.grid{gap:8px}}
+</style>
+</head>
+<body><div class="shell">
+<header class="topbar"><div class="brand"><div class="brand-mark">HR</div><div><h1>داشبورد منابع انسانی</h1><p>ورود سریع به وظایف روزانه و گزارش‌ها</p></div></div><div class="search"><input id="search" placeholder="جستجوی فرم، گزارش یا وظیفه…" autocomplete="off"></div><button type="button" class="close" id="close" title="بستن داشبورد" aria-label="بستن داشبورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<main class="main" id="main">
+<div id="sections"></div><div id="msg" role="alert"></div><div id="empty">فرمی مطابق جستجو پیدا نشد.</div>
+</main></div>
+<script>
+const sections=[
+{title:"حضور، شیفت و کارکرد",hint:"کارهای روزانه و محاسبات",items:[
+["daily_attendance","⏱","حضور و غیاب","بررسی و اصلاح ورود و خروج"],
+["attendance_import","↧","دریافت از ساعت/فایل","دریافت رکوردهای حضوری"],
+["clock_dump","🖧","اتصال و ساعت دستگاه","تنظیم و استخراج اطلاعات ساعت"],
+["worktime","◷","تقویم ساعات کار","شیفت‌ها و استراحت‌ها"],
+["work_groups","◆","گروه‌های کاری","تعریف و مدیریت شیفت‌ها"],
+["work_group_assign","⇄","تخصیص گروه کاری","گروه کاری پرسنل"],
+["work_group_swap","↔","جابجایی گروه کاری","تغییر گروه در بازه"],
+["adjust_work","±","تعدیل کارکرد","اصلاح دقیقه و تعداد کارکرد"],
+["execute_work","▶","اجرای کارکرد","محاسبه روزانه و دوره‌ای"]
+]},
+{title:"مرخصی، ماموریت و اضافه‌کار",hint:"سندها، مجوزها و تنظیمات",items:[
+["leave_docs","◷","مجوزهای مرخصی","سند مرخصی پرسنل"],
+["duty_docs","▣","مجوزهای ماموریت","سند ماموریت و ایاب‌و‌ذهاب"],
+["overtime","＋","مجوز اضافه‌کار","ثبت مجوزهای اضافه‌کار"],
+["leave_balance","Σ","تعدیل مرخصی","اصلاح مانده مرخصی"],
+["insert_leave_duty","⚡","درج خودکار مرخصی و ماموریت","ثبت دسته‌ای"],
+["leave_types","≡","انواع مرخصی","کدها و قواعد مرخصی"],
+["duty_types","≡","انواع ماموریت","کدها و قواعد ماموریت"]
+]},
+{title:"احکام و اطلاعات پرسنلی",hint:"تعاریف و صدور حکم",items:[
+["hokms","📄","احکام پرسنلی","ایجاد، جستجو و چاپ حکم"],
+["hokm_types","≡","انواع حکم","تعریف انواع حکم"],
+["hokm_desc","T","شرح حکم","شرح و توضیحات حکم"],
+["hokm_level","↑","طبقات حکم","سطوح و مرتبه‌های حکم"],
+["adv_types","☆","مزایای حکم","تعریف مزایا"],
+["employee_types","👤","انواع استخدام","تعریف وضعیت‌های استخدام"]
+]},
+{title:"قواعد و محاسبات",hint:"اطلاعات مرجع و دوره‌ها",items:[
+["work_law","§","آیین‌نامه کاری","قواعد روز و شیفت"],
+["work_fact","×","عوامل کارکرد","ضرایب و عوامل محاسبه"],
+["daily_work_calc","✓","گزارش کارکرد روزانه","نتیجه و بررسی روزانه"],
+["monthly_work_calc","▦","کارکرد ماهانه جدولی","نتیجه ماهانه"],
+["duty_calc","Σ","نتیجه ماموریت","محاسبه روز و مدت ماموریت"],
+["make_dates","#","ساخت تاریخ‌های شمسی","ابزار نگهداری تقویم"]
+]},
+{title:"گزارش‌ها",hint:"فهرست‌ها و چاپ",items:[
+["work_result_report","▦","گزارش کارکرد ماهانه","نسخه اصلی"],
+["work_result_report_2","▦","گزارش کارکرد ماهانه ۲","نسخه تفصیلی"],
+["absent_report","◉","فهرست غائبین","غیبت در بازه"],
+["estehghaghi_report","↗","مرخصی استحقاقی","یافتن روزهای مرخصی"],
+["tafkiki_report","▤","گزارش تفکیکی پرسنل","خروجی تفکیکی"],
+["hokm_table_report","▤","جدول گزارش احکام","لیست احکام"],
+["daily_cart_report","▤","کارت مرخصی پرسنل","چاپ کارت"]
+]}
+];
+const favKey="tss.hr.dashboard.favorites", recentKey="tss.hr.dashboard.recent";
+const fav=new Set(JSON.parse(localStorage.getItem(favKey)||"[]"));
+function iconStar(key){return fav.has(key)?"on":""}
+function remember(key){let a=JSON.parse(localStorage.getItem(recentKey)||"[]");a=[key,...a.filter(x=>x!==key)].slice(0,6);localStorage.setItem(recentKey,JSON.stringify(a))}
+function send(key){remember(key);const id=Date.now();if(window.chrome&&chrome.webview){chrome.webview.postMessage({id,key})}}
+let msgTimer=0;
+let visibleKeys=null;
+if(window.chrome&&chrome.webview){chrome.webview.addEventListener("message",e=>{if(e.data&&Array.isArray(e.data.keys)){visibleKeys=new Set(e.data.keys);render(document.getElementById("search").value);return}if(e.data&&e.data.ok===false){const m=document.getElementById("msg");m.textContent="باز کردن این بخش انجام نشد (عدم دسترسی یا خطا).";m.style.display="block";clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.style.display="none",4000)}})}
+function render(filter=""){
+const host=document.getElementById("sections");host.innerHTML="";
+let count=0;const q=filter.trim();
+host.classList.toggle("filtered",q!=="");
+sections.forEach(sec=>{const items=sec.items.filter(i=>(!visibleKeys||visibleKeys.has(i[0]))&&(i[1]+i[2]+i[3]).includes(q));if(!items.length)return;count+=items.length;
+const el=document.createElement("section");el.className="section";
+el.innerHTML=`<div class="section-head"><h2>${sec.title}</h2><span>${sec.hint}</span></div><div class="grid"></div>`;
+const grid=el.querySelector(".grid");grid.style.setProperty("--n",q?Math.max(items.length,5):items.length);
+items.forEach(([key,icon,title,desc])=>{const card=document.createElement("article");card.className="card";card.tabIndex=0;card.setAttribute("role","button");card.title=title+" — "+desc;card.innerHTML=`<button class="star ${iconStar(key)}" title="پیگیری سریع">★</button><div class="body"><div class="icon">${icon}</div><h3>${title}</h3><p>${desc}</p></div>`;card.addEventListener("click",()=>send(key));card.addEventListener("keydown",e=>{if(e.target===card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();send(key)}});card.querySelector(".star").addEventListener("click",e=>{e.stopPropagation();fav.has(key)?fav.delete(key):fav.add(key);localStorage.setItem(favKey,JSON.stringify([...fav]));render(document.getElementById("search").value)});grid.appendChild(card)});
+host.appendChild(el)});
+host.style.setProperty("--rows",host.children.length||1);
+document.getElementById("empty").style.display=count?"none":"block";
+}
+function closeDashboard(){if(window.chrome&&chrome.webview)chrome.webview.postMessage({id:Date.now(),key:"close_dashboard"})}
+document.getElementById("close").addEventListener("click",closeDashboard);
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;const s=document.getElementById("search");if(s.value){s.value="";render()}else closeDashboard()});
+document.getElementById("search").addEventListener("input",e=>render(e.target.value));render();if(window.chrome&&chrome.webview){chrome.webview.postMessage({id:Date.now(),key:"__keys"})}
+</script></body></html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد منابع انسانی</title>
+<style>
+:root{--bg:#eef3f8;--panel:#fff;--text:#172033;--muted:#697386;--line:#dde5ef;--blue:#315bea;--shadow:0 10px 30px rgba(32,49,78,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,sans-serif}
+.shell{min-height:100vh}.topbar{height:74px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 28px;gap:18px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#315bea,#7957d5);display:grid;place-items:center;color:#fff;font-size:21px}
+.brand h1{font-size:18px;margin:0}.brand p{font-size:12px;margin:3px 0 0;color:var(--muted)}
+.search{margin-right:auto;width:min(380px,38vw)}.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 44px 0 14px;background:#f8fafc;font:inherit;outline:none}.search{position:relative}.search:before{content:"⌕";position:absolute;right:15px;top:9px;color:var(--muted);font-size:20px}
+.main{padding:24px 28px 40px}.section{margin-bottom:26px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.section-head h2{font-size:15px;margin:0}.section-head span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.card{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:16px;min-height:118px;cursor:pointer;box-shadow:var(--shadow);transition:.16s ease;position:relative}.card:hover{transform:translateY(-2px);border-color:#bcc9df;box-shadow:0 14px 34px rgba(32,49,78,.12)}.card:active{transform:none}
+.icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#edf2ff;color:var(--blue);font-size:18px;margin-bottom:10px}.card h3{font-size:14px;margin:0 0 5px}.card p{font-size:12px;color:var(--muted);line-height:1.7;margin:0}.star{position:absolute;left:10px;top:9px;border:0;background:transparent;color:#abb4c2;font-size:18px;cursor:pointer}.star.on{color:#f2a51a}
+.workflow{display:flex;gap:8px;margin:0 0 24px;overflow:auto}.step{flex:1 0 150px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:12px}.step b{display:block;color:var(--blue);font-size:11px;margin-bottom:5px}.empty{display:none;color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+@media(max-width:760px){.topbar{padding:0 16px}.search{width:55vw}.main{padding:18px 16px}.workflow{display:none}}
+</style>
+</head>
+<body><div class="shell">
+<header class="topbar"><div class="brand"><div class="brand-mark">HR</div><div><h1>داشبورد منابع انسانی</h1><p>ورود سریع به وظایف روزانه و گزارش‌ها</p></div></div><div class="search"><input id="search" placeholder="جستجوی فرم، گزارش یا وظیفه…" autocomplete="off"></div></header>
+<main class="main">
+<div class="workflow" aria-label="جریان کاری">
+<div class="step"><b>۱ · ثبت و اصلاح</b>وارد و خارج‌شدن‌ها، مرخصی و ماموریت</div><div class="step"><b>۲ · گروه و شیفت</b>کارگروهی و تقویم ساعات</div><div class="step"><b>۳ · محاسبه</b>روزانه، دوره‌ای و نتایج کارکرد</div><div class="step"><b>۴ · گزارش و چاپ</b>بررسی و گزارش‌گیری نهایی</div>
+</div>
+<div id="sections"></div><div id="empty" class="empty">فرمی مطابق جستجو پیدا نشد.</div>
+</main></div>
+<script>
+const sections=[
+{title:"حضور، شیفت و کارکرد",hint:"کارهای روزانه و محاسبات",items:[
+["daily_attendance","⏱","حضور و غیاب","بررسی و اصلاح ورود و خروج"],
+["attendance_import","↧","دریافت از ساعت/فایل","دریافت رکوردهای حضوری"],
+["clock_dump","🖧","اتصال و ساعت دستگاه","تنظیم و استخراج اطلاعات ساعت"],
+["worktime","◷","تقویم ساعات کار","شیفت‌ها و استراحت‌ها"],
+["work_groups","◆","گروه‌های کاری","تعریف و مدیریت شیفت‌ها"],
+["work_group_assign","⇄","تخصیص گروه کاری","گروه کاری پرسنل"],
+["work_group_swap","↔","جابجایی گروه کاری","تغییر گروه در بازه"],
+["adjust_work","±","تعدیل کارکرد","اصلاح دقیقه و تعداد کارکرد"],
+["execute_work","▶","اجرای کارکرد","محاسبه روزانه و دوره‌ای"]
+]},
+{title:"مرخصی، ماموریت و اضافه‌کار",hint:"سندها، مجوزها و تنظیمات",items:[
+["leave_docs","◷","مجوزهای مرخصی","سند مرخصی پرسنل"],
+["duty_docs","▣","مجوزهای ماموریت","سند ماموریت و ایاب‌و‌ذهاب"],
+["overtime","＋","مجوز اضافه‌کار","ثبت مجوزهای اضافه‌کار"],
+["leave_balance","Σ","تعدیل مرخصی","اصلاح مانده مرخصی"],
+["insert_leave_duty","⚡","درج خودکار مرخصی و ماموریت","ثبت دسته‌ای"],
+["leave_types","≡","انواع مرخصی","کدها و قواعد مرخصی"],
+["duty_types","≡","انواع ماموریت","کدها و قواعد ماموریت"]
+]},
+{title:"احکام و اطلاعات پرسنلی",hint:"تعاریف و صدور حکم",items:[
+["hokms","📄","احکام پرسنلی","ایجاد، جستجو و چاپ حکم"],
+["hokm_types","≡","انواع حکم","تعریف انواع حکم"],
+["hokm_desc","T","شرح حکم","شرح و توضیحات حکم"],
+["hokm_level","↑","طبقات حکم","سطوح و مرتبه‌های حکم"],
+["adv_types","☆","مزایای حکم","تعریف مزایا"],
+["employee_types","👤","انواع استخدام","تعریف وضعیت‌های استخدام"]
+]},
+{title:"قواعد و محاسبات",hint:"اطلاعات مرجع و دوره‌ها",items:[
+["work_law","§","آیین‌نامه کاری","قواعد روز و شیفت"],
+["work_fact","×","عوامل کارکرد","ضرایب و عوامل محاسبه"],
+["daily_work_calc","✓","گزارش کارکرد روزانه","نتیجه و بررسی روزانه"],
+["monthly_work_calc","▦","کارکرد ماهانه جدولی","نتیجه ماهانه"],
+["duty_calc","Σ","نتیجه ماموریت","محاسبه روز و مدت ماموریت"],
+["make_dates","#","ساخت تاریخ‌های شمسی","ابزار نگهداری تقویم"]
+]},
+{title:"گزارش‌ها",hint:"فهرست‌ها و چاپ",items:[
+["work_result_report","▦","گزارش کارکرد ماهانه","نسخه اصلی"],
+["work_result_report_2","▦","گزارش کارکرد ماهانه ۲","نسخه تفصیلی"],
+["absent_report","◉","فهرست غائبین","غیبت در بازه"],
+["estehghaghi_report","↗","مرخصی استحقاقی","یافتن روزهای مرخصی"],
+["tafkiki_report","▤","گزارش تفکیکی پرسنل","خروجی تفکیکی"],
+["hokm_table_report","▤","جدول گزارش احکام","لیست احکام"],
+["daily_cart_report","▤","کارت مرخصی پرسنل","چاپ کارت"]
+]}
+];
+const favKey="tss.hr.dashboard.favorites", recentKey="tss.hr.dashboard.recent";
+const fav=new Set(JSON.parse(localStorage.getItem(favKey)||"[]"));
+function iconStar(key){return fav.has(key)?"on":""}
+function remember(key){let a=JSON.parse(localStorage.getItem(recentKey)||"[]");a=[key,...a.filter(x=>x!==key)].slice(0,6);localStorage.setItem(recentKey,JSON.stringify(a))}
+function send(key){remember(key);const id=Date.now();if(window.chrome&&chrome.webview){chrome.webview.postMessage({id,key})}}
+if(window.chrome&&chrome.webview){chrome.webview.addEventListener("message",e=>{})}
+function render(filter=""){
+const host=document.getElementById("sections");host.innerHTML="";
+let count=0;const q=filter.trim();
+sections.forEach(sec=>{const items=sec.items.filter(i=>(i[1]+i[2]+i[3]).includes(q));if(!items.length)return;count+=items.length;
+const el=document.createElement("section");el.className="section";
+el.innerHTML=`<div class="section-head"><h2>${sec.title}</h2><span>${sec.hint}</span></div><div class="grid"></div>`;
+const grid=el.querySelector(".grid");
+items.forEach(([key,icon,title,desc])=>{const card=document.createElement("article");card.className="card";card.innerHTML=`<button class="star ${iconStar(key)}" title="پیگیری سریع">★</button><div class="icon">${icon}</div><h3>${title}</h3><p>${desc}</p>`;card.addEventListener("click",()=>send(key));card.querySelector(".star").addEventListener("click",e=>{e.stopPropagation();fav.has(key)?fav.delete(key):fav.add(key);localStorage.setItem(favKey,JSON.stringify([...fav]));render(document.getElementById("search").value)});grid.appendChild(card)});
+host.appendChild(el)});
+document.getElementById("empty").style.display=count?"none":"block";
+}
+document.getElementById("search").addEventListener("input",e=>render(e.target.value));render();
+</script></body></html>

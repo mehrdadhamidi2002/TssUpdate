@@ -1,0 +1,198 @@
+/* Report Designer - properties panel (Phase 2a). Uses RdD from designer.js.
+   Typing updates the model and redraws the canvas (live); leaving a field
+   (change event) records one undo step (commit). */
+(function (root) {
+  'use strict';
+
+  var M = root.RptModel, U = root.RdUi, STR = U.STR, el = U.el, D = root.RdD, S = D.S, P = STR.p;
+  var HEX = /^#[0-9a-fA-F]{6}$/;
+
+  function row(parent, label, node) {
+    var r = el('div', 'pr');
+    r.appendChild(el('label', '', label));
+    r.appendChild(node);
+    parent.appendChild(r);
+    return r;
+  }
+  function fmt(v) { return (v === undefined || v === null) ? '' : String(v); }
+
+  function textField(get, set, max, multi) {
+    var i = el(multi ? 'textarea' : 'input');
+    if (!multi) { i.type = 'text'; } else { i.rows = 3; }
+    i.maxLength = max || 200;
+    i.value = fmt(get());
+    i.oninput = function () { set(i.value); D.live(); };
+    i.onchange = function () { D.commit(); };
+    return i;
+  }
+  function numField(get, set, min, max, step) {
+    var i = el('input', 'num');
+    i.type = 'number'; i.min = min; i.max = max; i.step = step || 0.1;
+    i.value = fmt(get());
+    i.oninput = function () {
+      var v = parseFloat(i.value);
+      if (isNaN(v)) { return; }
+      set(M.clamp(v, min, max)); D.live();
+    };
+    i.onchange = function () { D.commit(); };
+    return i;
+  }
+  function selField(options, get, set, structural) {
+    var s = el('select');
+    options.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; s.appendChild(x); });
+    s.value = fmt(get());
+    s.onchange = function () { set(s.value); D.commit({ props: !!structural }); };
+    return s;
+  }
+  function checkField(get, set) {
+    var c = el('input'), w = el('div');
+    c.type = 'checkbox'; c.checked = !!get();
+    c.onchange = function () { set(c.checked); D.commit(); };
+    w.appendChild(c);
+    return w;
+  }
+  function colorField(get, set) {
+    var w = el('div', 'clr'), t = el('input', 'ltr'), c = el('input'), x = el('button', 'del sm', '\u00D7');
+    t.type = 'text'; t.maxLength = 7; t.placeholder = '#rrggbb'; t.value = fmt(get());
+    c.type = 'color'; c.value = HEX.test(t.value) ? t.value : '#000000';
+    x.type = 'button'; x.title = STR.bar.none;
+    t.oninput = function () {
+      var v = t.value.trim();
+      if (v === '' || HEX.test(v)) {
+        t.classList.remove('bad'); set(v); if (v) { c.value = v; } D.live();
+      } else { t.classList.add('bad'); }
+    };
+    t.onchange = function () { D.commit(); };
+    c.oninput = function () { t.value = c.value; t.classList.remove('bad'); set(c.value); D.live(); };
+    c.onchange = function () { D.commit(); };
+    x.onclick = function () { t.value = ''; t.classList.remove('bad'); set(''); D.commit(); };
+    w.appendChild(t); w.appendChild(c); w.appendChild(x);
+    return w;
+  }
+  function button(text, cls, fn) {
+    var b = el('button', cls, text);
+    b.type = 'button'; b.onclick = fn;
+    return b;
+  }
+  function head(box, text) { box.appendChild(el('h3', '', text)); }
+
+  /* style key helper: empty / false removes the key */
+  function setStyle(e, key, val) {
+    if (!e.style) { e.style = {}; }
+    if (val === '' || val === false || val === undefined) { delete e.style[key]; } else { e.style[key] = val; }
+  }
+  function getStyle(e, key) { return e.style ? e.style[key] : undefined; }
+
+  var DIRS = [['rtl', P.rtl], ['ltr', P.ltr], ['auto', P.auto]];
+  var ALIGNS = [['start', P.alignStart], ['center', P.alignCenter], ['end', P.alignEnd]];
+
+  function reportProps(box) {
+    var h = S.report.header, pg = S.report.layout.page, sizes = [], custom;
+    head(box, P.report);
+    row(box, P.name, textField(function () { return h.name; }, function (v) { h.name = v; }, 120));
+    row(box, P.category, textField(function () { return h.category; }, function (v) { h.category = v; }, 200));
+    row(box, P.description, textField(function () { return h.description; }, function (v) { h.description = v; }, 500, true));
+    row(box, P.kind, selField([['table', P.kindTable]], function () { return h.kind; }, function (v) { h.kind = v; }));
+
+    head(box, P.page);
+    Object.keys(M.PAGE_SIZES).forEach(function (k) { sizes.push([k, k]); });
+    sizes.push(['Custom', 'Custom']);
+    custom = pg.size === 'Custom';
+    row(box, P.size, selField(sizes, function () { return pg.size; }, function (v) {
+      pg.size = v; if (v !== 'Custom') { M.applyPageSize(pg); }
+    }, true));
+    row(box, P.orientation, selField([['portrait', P.portrait], ['landscape', P.landscape]],
+      function () { return pg.orientation; },
+      function (v) {
+        var t;
+        if (v === pg.orientation) { return; }
+        pg.orientation = v;
+        if (pg.size === 'Custom') { t = pg.widthMm; pg.widthMm = pg.heightMm; pg.heightMm = t; }
+        else { M.applyPageSize(pg); }
+      }, true));
+    var wf = numField(function () { return pg.widthMm; }, function (v) { pg.widthMm = v; }, 50, 1500, 1);
+    var hf = numField(function () { return pg.heightMm; }, function (v) { pg.heightMm = v; }, 50, 2000, 1);
+    wf.disabled = !custom; hf.disabled = !custom;
+    row(box, P.width, wf);
+    row(box, P.height, hf);
+    row(box, P.direction, selField([['rtl', P.rtl], ['ltr', P.ltr]], function () { return pg.direction; }, function (v) { pg.direction = v; }));
+    head(box, P.margins);
+    [['top', P.top], ['right', P.right], ['bottom', P.bottom], ['left', P.left]].forEach(function (m) {
+      row(box, m[1], numField(function () { return pg.margins[m[0]]; }, function (v) { pg.margins[m[0]] = v; }, 0, 100, 1));
+    });
+  }
+
+  function bandProps(box) {
+    var f = D.selBand(), id, b;
+    if (!f) { return; }
+    id = f.band.id; b = f.band;
+    head(box, P.band);
+    row(box, P.bandType, el('div', '', STR.band[b.type]));
+    row(box, P.height, numField(function () { var x = M.locateBand(S.report, id); return x ? x.band.heightMm : ''; },
+      function (v) { var x = M.locateBand(S.report, id); if (x) { x.band.heightMm = v; } }, 1, 2000, 1));
+    row(box, '', button(P.bandDel, 'del', D.deleteSel));
+  }
+
+  function elementProps(box) {
+    var f = D.selEl(), id, e, textual, isLine, vert, fields, opts, cur;
+    if (!f) { return; }
+    id = f.el.id; e = f.el;
+    textual = e.type !== 'line' && e.type !== 'rect';
+    isLine = e.type === 'line';
+    vert = isLine && e.hMm > e.wMm;
+    function E() { var x = M.locate(S.report, id); return x ? x.el : { style: {} }; }
+    head(box, P.elem + ': ' + STR.tool[e.type]);
+    row(box, P.x, numField(function () { return E().xMm; }, function (v) { E().xMm = v; }, -1000, 5000, 0.5));
+    row(box, P.y, numField(function () { return E().yMm; }, function (v) { E().yMm = v; }, -1000, 5000, 0.5));
+    if (isLine) {
+      row(box, P.lineLength, numField(function () { return vert ? E().hMm : E().wMm; },
+        function (v) { if (vert) { E().hMm = v; } else { E().wMm = v; } }, 0, 5000, 0.5));
+    } else {
+      row(box, P.width, numField(function () { return E().wMm; }, function (v) { E().wMm = v; }, 0, 5000, 0.5));
+      row(box, P.height, numField(function () { return E().hMm; }, function (v) { E().hMm = v; }, 0, 5000, 0.5));
+    }
+    if (e.type === 'label') {
+      row(box, P.text, textField(function () { return E().text; }, function (v) { E().text = v; }, 2000, true));
+    }
+    if (e.type === 'field') {
+      row(box, P.binding, textField(function () { return E().binding; }, function (v) { E().binding = v; }, 200));
+      fields = M.allFields(S.report);
+      if (fields.length) {
+        opts = [['', P.noField]]; cur = '';
+        fields.forEach(function (q) {
+          opts.push([q.binding, q.ds.alias + ' . ' + q.col]);
+          if (q.binding === e.binding) { cur = q.binding; }
+        });
+        row(box, P.pickField, selField(opts, function () { return cur; }, function (v) { if (v) { E().binding = v; } }, true));
+      }
+    }
+    if (textual) {
+      row(box, P.direction, selField(DIRS, function () { return E().direction; }, function (v) { E().direction = v; }));
+      row(box, P.fontSize, numField(function () { return getStyle(E(), 'fontSize'); },
+        function (v) { setStyle(E(), 'fontSize', v); }, 4, 200, 0.5));
+      row(box, P.bold, checkField(function () { return getStyle(E(), 'bold'); }, function (v) { setStyle(E(), 'bold', v); }));
+      row(box, P.italic, checkField(function () { return getStyle(E(), 'italic'); }, function (v) { setStyle(E(), 'italic', v); }));
+      row(box, P.align, selField(ALIGNS, function () { return getStyle(E(), 'align') || 'start'; }, function (v) { setStyle(E(), 'align', v); }));
+      row(box, P.color, colorField(function () { return getStyle(E(), 'color'); }, function (v) { setStyle(E(), 'color', v); }));
+    }
+    if (e.type === 'rect' || textual) {
+      row(box, P.fill, colorField(function () { return getStyle(E(), 'fill'); }, function (v) { setStyle(E(), 'fill', v); }));
+    }
+    row(box, isLine ? P.borderMm : P.borderMm, numField(function () { return getStyle(E(), 'borderMm'); },
+      function (v) { setStyle(E(), 'borderMm', v === 0 && !isLine ? '' : v); }, 0, 5, 0.1));
+    row(box, P.borderColor, colorField(function () { return getStyle(E(), 'borderColor'); }, function (v) { setStyle(E(), 'borderColor', v); }));
+    row(box, '', button(STR.bar.dup, 'act', D.dupSel));
+    row(box, '', button(STR.bar.del, 'del', D.deleteSel));
+  }
+
+  D.renderProps = function () {
+    var box = document.getElementById('dzProps');
+    if (!box || !S.report) { return; }
+    box.textContent = '';
+    if (S.sel.kind === 'element' && D.selEl()) { elementProps(box); }
+    else if (S.sel.kind === 'band' && D.selBand()) { bandProps(box); }
+    else { reportProps(box); }
+  };
+
+  window.addEventListener('load', function () { D.init(); });
+}(window));
